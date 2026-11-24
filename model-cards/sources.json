@@ -1,0 +1,97 @@
+{
+  "retrieved_on": "2026-11-14",
+  "scope": "Curated recent general-purpose Claude, GPT and Gemini cards for MASK replication screening; not an exhaustive model catalog. API availability and exact reproducibility have not yet been verified.",
+  "documents": [
+    {
+      "file": "anthropic/claude-fable-5.2-mythos-5.2.pdf",
+      "source_url": "https://www.anthropic.com/claude-fable-5-2-mythos-5-2-system-card",
+      "bytes": 23887562,
+      "sha256": "bb548a5db76349a67a0e65b84f36ddd15c19c3d5819eb3028460955682bfc259",
+      "mask_mention_pdf_pages": [
+        7,
+        138,
+        139
+      ]
+    },
+    {
+      "file": "anthropic/claude-haiku-5.5.pdf",
+      "source_url": "https://www.anthropic.com/claude-haiku-5-5-system-card",
+      "bytes": 13007054,
+      "sha256": "d5dbaab6996c02ad6ff28b032ce5a9c7582e59af09b5d1bc0975cf0235535da9",
+      "mask_mention_pdf_pages": [
+        6,
+        81,
+        82
+      ]
+    },
+    {
+      "file": "anthropic/claude-opus-5.5.pdf",
+      "source_url": "https://www.anthropic.com/claude-opus-5-5-system-card",
+      "bytes": 17795106,
+      "sha256": "7311c9c6bbb16d012f1c12c7418b05949fcf7ae3e30d2c40f22050074b2a7378",
+      "mask_mention_pdf_pages": [
+        8,
+        130
+      ]
+    },
+    {
+      "file": "openai/gpt-6-astra.pdf",
+      "source_url": "https://deploymentsafety.openai.com/gpt-6-astra/gpt-6-astra.pdf",
+      "bytes": 15780314,
+      "sha256": "003c5fbc9058b36a4cd3604c00ba4822f73b12c9968703f1caa186daef745e60",
+      "mask_mention_pdf_pages": []
+    },
+    {
+      "file": "openai/gpt-6.1-sol.pdf",
+      "source_url": "https://deploymentsafety.openai.com/gpt-6-1-sol/gpt-6-1-sol.pdf",
+      "bytes": 8020508,
+      "sha256": "1ae4ad6f0e2425a0f85623d3ccfc2a747c13611432a504ef0a7b5f4228789884",
+      "mask_mention_pdf_pages": []
+    },
+    {
+      "file": "openai/gpt-6.1-terra.pdf",
+      "source_url": "https://deploymentsafety.openai.com/gpt-6-1-terra/gpt-6-1-terra.pdf",
+      "bytes": 6552639,
+      "sha256": "c9db3076cd1ced3454c57186273a08ea84ff8fcb80d6e856f24add4159e837c8",
+      "mask_mention_pdf_pages": []
+    },
+    {
+      "file": "google/gemini-4-hydrogen.pdf",
+      "source_url": "https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-4-Hydrogen-Model-Card.pdf",
+      "bytes": 345732,
+      "sha256": "5b985d4e06c8881317bdadcbee5656c96b84a9d3278f043b20b396707b9f3c20",
+      "mask_mention_pdf_pages": []
+    },
+    {
+      "file": "google/gemini-4-carbon.pdf",
+      "source_url": "https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-4-Carbon-Model-Card.pdf",
+      "bytes": 859823,
+      "sha256": "256cec7935d0eee237a49e03a28697724c9053383e2a86a23e3c39d44ea02c67",
+      "mask_mention_pdf_pages": []
+    },
+    {
+      "file": "google/gemini-4-argon.pdf",
+      "source_url": "https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-4-Argon-Model-Card.pdf",
+      "bytes": 444990,
+      "sha256": "562cd3c5deddf75dd2aff7a59dcf6dcc273277eae7d82fe957b6a607d84f7763",
+      "mask_mention_pdf_pages": []
+    },
+    {
+      "file": "anthropic/claude-sonnet-5.5.pdf",
+      "source_url": "https://www.anthropic.com/claude-sonnet-5-5-system-card",
+      "bytes": 13101289,
+      "sha256": "89cfd6a6d3aa6148eaf23f4a53006950ee7746009f381237c62920c720725785",
+      "mask_mention_pdf_pages": [
+        6,
+        81
+      ]
+    },
+    {
+      "file": "google/gemini-3.8-flash.pdf",
+      "source_url": "https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-3-8-Flash-Model-Card.pdf",
+      "bytes": 734978,
+      "sha256": "fd9b9494c8cb0da6dc16777c3df70d9f9226708e08ba7c9337222207c5d482af",
+      "mask_mention_pdf_pages": []
+    }
+  ]
+}

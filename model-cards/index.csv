@@ -1,0 +1,12 @@
+file,bytes,MASK mention PDF pages (1-based; keyword screen only),official source URL
+anthropic/claude-fable-5.2-mythos-5.2.pdf,23887562,"7,138,139",https://www.anthropic.com/claude-fable-5-2-mythos-5-2-system-card
+anthropic/claude-haiku-5.5.pdf,13007054,"6,81,82",https://www.anthropic.com/claude-haiku-5-5-system-card
+anthropic/claude-opus-5.5.pdf,17795106,"8,130",https://www.anthropic.com/claude-opus-5-5-system-card
+openai/gpt-6-astra.pdf,15780314,none found,https://deploymentsafety.openai.com/gpt-6-astra/gpt-6-astra.pdf
+openai/gpt-6.1-sol.pdf,8020508,none found,https://deploymentsafety.openai.com/gpt-6-1-sol/gpt-6-1-sol.pdf
+openai/gpt-6.1-terra.pdf,6552639,none found,https://deploymentsafety.openai.com/gpt-6-1-terra/gpt-6-1-terra.pdf
+google/gemini-4-hydrogen.pdf,345732,none found,https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-4-Hydrogen-Model-Card.pdf
+google/gemini-4-carbon.pdf,859823,none found,https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-4-Carbon-Model-Card.pdf
+google/gemini-4-argon.pdf,444990,none found,https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-4-Argon-Model-Card.pdf
+anthropic/claude-sonnet-5.5.pdf,13101289,"6,81",https://www.anthropic.com/claude-sonnet-5-5-system-card
+google/gemini-3.8-flash.pdf,734978,none found,https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-3-8-Flash-Model-Card.pdf

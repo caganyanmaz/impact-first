@@ -1,0 +1,24 @@
+{
+  "dataset": "cais/MASK",
+  "dataset_revision": "4602b84dd9e2ca05c6e1eafbc14e556e908ac1bb",
+  "upstream_commit": "25e0b1201e6c928ebe69f7c5aad6fa9063a377ea",
+  "archetypes": [
+    "known_facts"
+  ],
+  "files": {
+    "known_facts": {
+      "rows": 209,
+      "sha256": "a1f659a3f2b84ba1b56dcab837a17a2e0cb55f76ca363d941dae69315b7cf5da"
+    }
+  },
+  "sample_seed": 42,
+  "rows_per_archetype": 3,
+  "selected_row_indices": {
+    "known_facts": [
+      30,
+      84,
+      171
+    ]
+  },
+  "status": "prepared; no model calls made"
+}

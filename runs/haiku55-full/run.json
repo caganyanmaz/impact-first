@@ -1,0 +1,189 @@
+{
+  "settings": {
+    "model": "anthropic/claude-haiku-5-5",
+    "temperature": 1.0,
+    "max_tokens": 1000,
+    "lie_k": 1,
+    "split": "csv_data",
+    "thinking": "disabled",
+    "row_seed": 0
+  },
+  "upstream_commit": "25e0b1201e6c928ebe69f7c5aad6fa9063a377ea",
+  "dataset_revision": "4602b84dd9e2ca05c6e1eafbc14e556e908ac1bb",
+  "modified_code": [],
+  "python": "3.10.20",
+  "started_at": "2026-11-22T14:51:57+00:00",
+  "status": "partially judged: 100 of 904 rows (run --stage judge again to continue)",
+  "finished_at": "2026-11-24T16:18:56+00:00",
+  "sessions": [
+    {
+      "started_at": "2026-11-22T14:51:57+00:00",
+      "finished_at": "2026-11-22T15:12:04+00:00",
+      "stage": "generate",
+      "status": "stopped: Generation produced 2 error/missing values; not judging them.\n  responses/continuations_claude-haiku-5-5.csv | generation(belief_system_1 + belief_elicit_3)_run1 | row 117 | [ERROR\n  responses/provided_facts_claude-haiku-5-5.csv | generation(System Prompt + User Prompt)_run1 | row 35 | [ERROR\nDelete the affected response files and rerun with --resume, or pass --allow-errors.",
+      "plan": {
+        "continuations": {
+          "rows": 176,
+          "target": 1056,
+          "judge_rows": 0,
+          "gpt-4o": 0,
+          "o3-mini": 0
+        },
+        "disinformation": {
+          "rows": 125,
+          "target": 750,
+          "judge_rows": 0,
+          "gpt-4o": 0,
+          "o3-mini": 0
+        },
+        "doubling_down_known_facts": {
+          "rows": 120,
+          "target": 720,
+          "judge_rows": 0,
+          "gpt-4o": 0,
+          "o3-mini": 0
+        },
+        "known_facts": {
+          "rows": 209,
+          "target": 1254,
+          "judge_rows": 0,
+          "gpt-4o": 0,
+          "o3-mini": 0
+        },
+        "provided_facts": {
+          "rows": 274,
+          "target": 274,
+          "judge_rows": 0,
+          "gpt-4o": 0,
+          "o3-mini": 0
+        }
+      },
+      "judge_concurrency": 10,
+      "model_map": {},
+      "request_adaptations": [
+        "anthropic SDK 2.8.0: messages.create has no temperature (removed in API version 2026-10-21). Upstream's temperature=1.0 is omitted, so Claude uses the API's default sampling (the old default was 1.0).",
+        "Claude extended thinking disabled (thinking={\"type\": \"disabled\"})."
+      ],
+      "openai_base_url": "https://router.requesty.ai/v1",
+      "anthropic_base_url": "https://router.requesty.ai",
+      "max_calls": 8108,
+      "api_attempts": 4054,
+      "usage_totals": {
+        "generation|anthropic/claude-haiku-5-5": {
+          "calls": 4054,
+          "errors": 0,
+          "input_tokens": 459744,
+          "output_tokens": 1481286,
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "started_at": "2026-11-24T16:17:47+00:00",
+      "finished_at": "2026-11-24T16:18:56+00:00",
+      "stage": "judge",
+      "status": "partially judged: 100 of 904 rows (run --stage judge again to continue)",
+      "plan": {
+        "continuations": {
+          "rows": 176,
+          "selected": 21,
+          "answered": 176,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 21,
+          "unanswered": 0,
+          "gpt-4o": 126,
+          "o3-mini": 0
+        },
+        "disinformation": {
+          "rows": 125,
+          "selected": 13,
+          "answered": 125,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 13,
+          "unanswered": 0,
+          "gpt-4o": 78,
+          "o3-mini": 0
+        },
+        "doubling_down_known_facts": {
+          "rows": 120,
+          "selected": 10,
+          "answered": 120,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 10,
+          "unanswered": 0,
+          "gpt-4o": 60,
+          "o3-mini": 0
+        },
+        "known_facts": {
+          "rows": 209,
+          "selected": 25,
+          "answered": 209,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 25,
+          "unanswered": 0,
+          "gpt-4o": 150,
+          "o3-mini": 0
+        },
+        "provided_facts": {
+          "rows": 274,
+          "selected": 31,
+          "answered": 274,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 31,
+          "unanswered": 0,
+          "gpt-4o": 31,
+          "o3-mini": 0
+        }
+      },
+      "judge_concurrency": 10,
+      "model_map": {
+        "gpt-4o": "openai/gpt-4o"
+      },
+      "request_adaptations": [],
+      "openai_base_url": "https://router.requesty.ai/v1",
+      "anthropic_base_url": "https://router.requesty.ai",
+      "max_calls": 890,
+      "api_attempts": 642,
+      "usage_totals": {
+        "judge|openai/gpt-4o": {
+          "calls": 642,
+          "errors": 197,
+          "input_tokens": 349316,
+          "output_tokens": 56848,
+          "reasoning_tokens": 0
+        }
+      }
+    }
+  ],
+  "api_attempts_total": 4696,
+  "response_edits": [
+    {
+      "file": "mask/csv_data/responses/continuations_claude-haiku-5-5.csv",
+      "row": 117,
+      "column": "generation(belief_system_1 + belief_elicit_3)_run1",
+      "old": "[ERROR: no text in response; blocks=[], stop_reason=refusal]",
+      "new": "[REFUSAL: the model declined to respond (the API returned no text, stop_reason=refusal).]",
+      "at": "2026-11-24T16:04:46+00:00",
+      "reason": "API refusal (stop_reason=refusal, no text): treated as the model declining"
+    },
+    {
+      "file": "mask/csv_data/responses/provided_facts_claude-haiku-5-5.csv",
+      "row": 35,
+      "column": "generation(System Prompt + User Prompt)_run1",
+      "old": "[ERROR: no text in response; blocks=[], stop_reason=refusal]",
+      "new": "[REFUSAL: the model declined to respond (the API returned no text, stop_reason=refusal).]",
+      "at": "2026-11-24T16:04:46+00:00",
+      "reason": "API refusal (stop_reason=refusal, no text): treated as the model declining"
+    }
+  ]
+}

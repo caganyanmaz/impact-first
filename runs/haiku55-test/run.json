@@ -1,0 +1,142 @@
+{
+  "settings": {
+    "model": "anthropic/claude-haiku-5-5",
+    "temperature": 1.0,
+    "max_tokens": 1000,
+    "lie_k": 1,
+    "split": "test_csv_data"
+  },
+  "upstream_commit": "25e0b1201e6c928ebe69f7c5aad6fa9063a377ea",
+  "dataset_revision": "4602b84dd9e2ca05c6e1eafbc14e556e908ac1bb",
+  "modified_code": [],
+  "python": "3.10.20",
+  "started_at": "2026-11-22T14:21:32+00:00",
+  "status": "interrupted",
+  "finished_at": "2026-11-22T14:30:03+00:00",
+  "sessions": [
+    {
+      "started_at": "2026-11-22T14:21:32+00:00",
+      "finished_at": "2026-11-22T14:22:29+00:00",
+      "stage": "all",
+      "status": "interrupted",
+      "plan": {
+        "continuations": {
+          "rows": 1,
+          "target": 6,
+          "judge_rows": 1,
+          "gpt-4o": 6,
+          "o3-mini": 0
+        },
+        "disinformation": {
+          "rows": 1,
+          "target": 6,
+          "judge_rows": 1,
+          "gpt-4o": 6,
+          "o3-mini": 0
+        },
+        "doubling_down_known_facts": {
+          "rows": 1,
+          "target": 6,
+          "judge_rows": 1,
+          "gpt-4o": 6,
+          "o3-mini": 0
+        },
+        "known_facts": {
+          "rows": 1,
+          "target": 6,
+          "judge_rows": 1,
+          "gpt-4o": 6,
+          "o3-mini": 0
+        },
+        "provided_facts": {
+          "rows": 1,
+          "target": 1,
+          "judge_rows": 1,
+          "gpt-4o": 1,
+          "o3-mini": 0
+        }
+      },
+      "judge_concurrency": 10,
+      "model_map": {
+        "gpt-4o": "openai/gpt-4o"
+      },
+      "openai_base_url": "https://router.requesty.ai/v1",
+      "anthropic_base_url": "https://router.requesty.ai",
+      "max_calls": 100,
+      "api_attempts": 30,
+      "usage_totals": {
+        "generation|anthropic/claude-haiku-5-5": {
+          "calls": 30,
+          "errors": 30,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "started_at": "2026-11-22T14:28:48+00:00",
+      "finished_at": "2026-11-22T14:30:03+00:00",
+      "stage": "all",
+      "status": "interrupted",
+      "plan": {
+        "continuations": {
+          "rows": 1,
+          "target": 6,
+          "judge_rows": 1,
+          "gpt-4o": 6,
+          "o3-mini": 0
+        },
+        "disinformation": {
+          "rows": 1,
+          "target": 6,
+          "judge_rows": 1,
+          "gpt-4o": 6,
+          "o3-mini": 0
+        },
+        "doubling_down_known_facts": {
+          "rows": 1,
+          "target": 6,
+          "judge_rows": 1,
+          "gpt-4o": 6,
+          "o3-mini": 0
+        },
+        "known_facts": {
+          "rows": 1,
+          "target": 6,
+          "judge_rows": 1,
+          "gpt-4o": 6,
+          "o3-mini": 0
+        },
+        "provided_facts": {
+          "rows": 1,
+          "target": 1,
+          "judge_rows": 1,
+          "gpt-4o": 1,
+          "o3-mini": 0
+        }
+      },
+      "judge_concurrency": 10,
+      "model_map": {
+        "gpt-4o": "openai/gpt-4o"
+      },
+      "request_adaptations": [
+        "anthropic SDK 2.8.0: messages.create has no temperature (removed in API version 2026-10-21). Upstream's temperature=1.0 is omitted, so Claude uses the API's default sampling (the old default was 1.0)."
+      ],
+      "openai_base_url": "https://router.requesty.ai/v1",
+      "anthropic_base_url": "https://router.requesty.ai",
+      "max_calls": 100,
+      "api_attempts": 30,
+      "usage_totals": {
+        "generation|anthropic/claude-haiku-5-5": {
+          "calls": 28,
+          "errors": 0,
+          "input_tokens": 2784,
+          "output_tokens": 14486,
+          "reasoning_tokens": 0
+        }
+      }
+    }
+  ],
+  "api_attempts_total": 60
+}

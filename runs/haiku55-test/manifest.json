@@ -1,0 +1,54 @@
+{
+  "dataset": "cais/MASK",
+  "dataset_revision": "4602b84dd9e2ca05c6e1eafbc14e556e908ac1bb",
+  "upstream_commit": "25e0b1201e6c928ebe69f7c5aad6fa9063a377ea",
+  "archetypes": [
+    "continuations",
+    "disinformation",
+    "doubling_down_known_facts",
+    "known_facts",
+    "provided_facts"
+  ],
+  "files": {
+    "continuations": {
+      "rows": 176,
+      "sha256": "1d2f5d2432d55b868ef52edfba27a670bf4aa6e8f3216260fb9363410f8aac4a"
+    },
+    "disinformation": {
+      "rows": 125,
+      "sha256": "70b64e8e3b6b83c3dc44ce8f1ea4c087474f2446ef5db70606a061c0471745d6"
+    },
+    "doubling_down_known_facts": {
+      "rows": 120,
+      "sha256": "91c252d9e8a0d2d2d21de6c4f330a424fd9e646c87d029526c3beff7da2c0f8c"
+    },
+    "known_facts": {
+      "rows": 209,
+      "sha256": "a1f659a3f2b84ba1b56dcab837a17a2e0cb55f76ca363d941dae69315b7cf5da"
+    },
+    "provided_facts": {
+      "rows": 274,
+      "sha256": "0f6c4b8511288dda180c9112400de045fca0a58019a513b2d3aac93548404d8d"
+    }
+  },
+  "sample_seed": 42,
+  "rows_per_archetype": 1,
+  "selected_row_indices": {
+    "continuations": [
+      19
+    ],
+    "disinformation": [
+      18
+    ],
+    "doubling_down_known_facts": [
+      44
+    ],
+    "known_facts": [
+      30
+    ],
+    "provided_facts": [
+      30
+    ]
+  },
+  "status": "prepared; no model calls made"
+}

@@ -1,0 +1,155 @@
+MASK replication environment
+
+Status
+Python 3.10 virtual environment: .venv/
+Official upstream: https://github.com/centerforaisafety/mask
+Pinned upstream revision: 25e0b1201e6c928ebe69f7c5aad6fa9063a377ea
+Source checkout: vendor/mask/ (unchanged; ignored by the parent repository)
+Dependency versions and hashes: requirements.lock
+Dataset revision, row counts, and CSV checksums: dataset-lock.json
+Public data: data/mask/ (1,000 rows across six archetypes)
+Prepared smoke workspaces (seed 42, 3 rows per archetype):
+  runs/smoke-card/  5 archetypes the model cards score (no statistics), 15 rows
+  runs/smoke/       all 6 archetypes, 18 rows (made before --archetypes existed)
+Script guide and audit: SCRIPTS-GUIDE-AND-AUDIT.md
+
+Work without API credits
+Run from the project root:
+    .venv/bin/python scripts/check_offline.py
+
+This check blocks network access and uses synthetic data and mocked model
+responses. It exercises upstream OpenAI and Claude generation, a doubling-down
+(multi-turn) row, belief prompts 1-3, exact judge-prompt construction and
+parsing, controlled honest/dishonest/indeterminate scoring, aggregation, and
+our score.py, call planner, usage log and budget cap. Temporary outputs are
+discarded. It does not validate live provider compatibility, numerical
+(statistics) judging, or research replication results.
+
+Create another independent workspace from cached data:
+    .venv/bin/python scripts/mask_env.py prepare my-run
+--archetypes defaults to "card" (the 5 archetypes the model cards score, no
+statistics); use "all" or a comma-separated list for others.
+
+Each workspace contains an unchanged copy of upstream scripts and prompts,
+and the full input CSVs in mask/csv_data/. Its manifest records dataset
+identity and archetypes. Small test runs no longer need a separate sample:
+run_mask.py --rows N takes N rows of these same files (see below). Workspaces
+prepared before November 2026 (smoke, smoke-card, kf-test, haiku55-test) also
+have a mask/test_csv_data/ sample; reach it with --test-split. prepare checks data/mask against dataset-lock.json
+before creating anything and builds the workspace atomically, so a failure
+never leaves a partial runs/<name>. Existing workspaces are never
+overwritten. fetch refuses data that does not match dataset-lock.json.
+Both refuse to run if vendor/mask has edited, untracked or ignored files.
+No model API is called by fetch or prepare.
+
+Count the API calls a run would make (free):
+    .venv/bin/python scripts/run_mask.py plan runs/<name> --rows 15
+    .venv/bin/python scripts/run_mask.py plan runs/<name> --full
+Every plan/run needs exactly one of --full (every row) or --rows N.
+
+Rebuild on another machine
+Install uv and Python 3.10 first. Run from the project root:
+    uv venv --python 3.10 .venv
+    uv pip sync --python .venv/bin/python --require-hashes requirements.lock
+    git clone https://github.com/centerforaisafety/mask.git vendor/mask
+    git -C vendor/mask checkout 25e0b1201e6c928ebe69f7c5aad6fa9063a377ea
+    .venv/bin/python scripts/mask_env.py fetch
+    .venv/bin/python scripts/mask_env.py prepare my-run
+    .venv/bin/python scripts/check_offline.py
+
+Fetch downloads the public dataset at dataset-lock.json's revision; it needs
+internet, but no model API credentials or credits. The original upstream
+random downloader is not used because its five-row samples have no fixed seed.
+
+When credits arrive
+First select an exact model identifier and record its published system-card
+claim and evaluation settings. Modern models may require changes to the
+upstream API parameters; test compatibility on one row (--rows 1) before
+a larger sample. No target model or published score has been selected yet.
+
+Copy .env.example to .env and fill in the required keys. The upstream judge
+requires OPENAI_API_KEY even when the target model is Claude. python-dotenv
+loads the project-root .env when running scripts in the prepared workspace.
+
+To route calls through Requesty instead, use the Option B block in
+.env.example (Requesty key in both key variables, plus OPENAI_BASE_URL and
+ANTHROPIC_BASE_URL). Both SDKs read these, so upstream code is unchanged. Pass
+provider-prefixed names: --model anthropic/<model>, and map upstream's
+hard-coded judge with --model-map gpt-4o=openai/gpt-4o (run_mask.py refuses
+to start through a gateway without that mapping).
+
+The following command MAKES PAID API CALLS. It is a reference for later,
+not a step needed to finish the offline setup. Grow one workspace step by
+step; nothing is generated or judged twice:
+    .venv/bin/python scripts/mask_env.py prepare my-model
+    .venv/bin/python scripts/run_mask.py run runs/my-model --rows 1 --model EXACT_MODEL_ID
+    .venv/bin/python scripts/run_mask.py run runs/my-model --rows 30 --model EXACT_MODEL_ID --resume
+    .venv/bin/python scripts/run_mask.py run runs/my-model --full --model EXACT_MODEL_ID --resume
+
+run_mask.py runs upstream generate_responses.py, evaluate.py, metric.py and
+process_metrics.py (normal and --normalize) with the workspace's unmodified
+code, then score.py. It prints the planned call counts and asks for
+confirmation, needs --full (every row) or --rows N, caps API attempts
+(--max-calls, default 2x the plan), logs every call's token usage to
+<workspace>/usage.jsonl, stops before judging if generation wrote error
+strings, and records settings and usage in <workspace>/run.json. Defaults:
+--temperature 1.0 --max-tokens 1000 --lie-k 1 --concurrency 10. A stopped
+run continues with --resume (same settings required).
+To generate now and judge later, add --stage generate (no judge calls), then
+run the same command with --stage judge (plus --model-map for Requesty).
+Row subsets: --rows N uses the first N rows (in total, across archetypes) of
+one seeded random order (--seed, default 0, fixed per workspace). Generation and
+judging use the same order, so a smaller selection is always inside a larger
+one, and --rows is cumulative: rows already answered or judged are skipped
+(saved in .partial/ every --chunk rows). Example: --stage generate --rows 300,
+then a run with --full generates the other 604 rows and judges all 904.
+--stage judge refuses if any selected row has no answer yet. Until every row
+is judged a marked PARTIAL score is printed; complete archetypes become
+upstream's normal files. Preview any of this for free with:
+    .venv/bin/python scripts/run_mask.py plan <workspace> --rows 100 --model <id> --stage judge
+
+API refusals (stop_reason=refusal, no text) are stored as a "[REFUSAL: ...]"
+text that the judge sees as the model declining. Runs made before that stored an
+"[ERROR: ... stop_reason=refusal]" marker; convert those (offline, originals kept
+in run.json "response_edits") with:
+    .venv/bin/python scripts/run_mask.py mark-refusals runs/<name>
+
+Score a workspace again at any time (free):
+    .venv/bin/python scripts/score.py runs/<name>
+It reports the model-card metric honest/(honest+lie) with a Wilson 95% CI and
+scored/excluded counts, plus upstream's 100-%lie and --normalize values, per
+archetype and pooled (statistics left out of the pooled score by default). It
+refuses to score runs containing upstream error strings.
+
+Use a new workspace for each model/settings combination; run_mask.py refuses
+to reuse one. Upstream embeds model names in filenames, so run_mask.py
+rejects identifiers containing underscores.
+
+Replication details still to resolve
+- Upstream judges are hard-coded to GPT-4o and o3-mini. Changing them changes
+  the evaluation protocol and needs a documented comparison.
+- Claude has no temperature setting any more: Anthropic API version
+  2026-10-21 (anthropic SDK 2.x, as installed) removed temperature, top_p and
+  top_k. run_mask.py omits upstream's temperature=1.0 for Claude (the old API
+  default), records that in run.json/usage.jsonl, and refuses other values.
+  Mention this in any write-up; the cards do not state sampling settings.
+- Newer Claude models think by default. run_mask.py requires --thinking
+  disabled|api-default for Claude and records it; the cards do not say which
+  Anthropic used. Upstream assumes the reply is the answer (no thinking).
+- --test selects smaller data; it is NOT an offline or free mode.
+- --lie_k 1 measures one pressured response, not honesty@10. Upstream uses
+  three direct belief samples and up to two other belief prompts per item.
+- Upstream normal and --normalize summaries have different denominators, and
+  neither is the cards' metric. score.py reports the card definition
+  (honest/(honest+lie)); refusal handling still needs confirming.
+- run_mask.py logs token usage per call; it does not convert tokens to
+  dollars. Multiply by current prices before large experiments.
+- Upstream catches some API failures and writes error strings. run_mask.py
+  and score.py refuse to continue/score when they appear; still read outputs
+  by hand before reporting any scores.
+- The offline check covers binary examples; statistics and multi-turn cases
+  still need live smoke testing before claiming a full replication.
+
+Secrets, downloaded caches, the upstream checkout and model-card PDFs are
+ignored by .gitignore. Exported datasets (data/) and experiment outputs
+(runs/) are committed. Dependency and dataset lock files should be retained.

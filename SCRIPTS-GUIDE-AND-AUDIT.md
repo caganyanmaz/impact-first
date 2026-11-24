@@ -1,0 +1,223 @@
+# MASK scripts: what they do, audit results, and next steps
+
+Audit written 2026-11-22 and **updated the same day after fixes 1–6 were applied**. Covers everything in `scripts/`, checked against the pinned upstream code in `vendor/mask` (commit `25e0b12`) and the model-card findings in `model-cards/mask-claims.md`.
+
+**Short version:** the original audit found that the scripts set up MASK environments correctly, but with two bugs in `prepare`/`fetch`, a weak offline check, and no way to compute the number the model cards report. All of that is now fixed:
+- `mask_env.py` enforces the lock file, builds workspaces atomically, rejects a dirty upstream checkout, and defaults to the 5 archetypes the cards score.
+- `check_offline.py` now covers the Claude path, doubling-down rows, belief prompts 1–3 and exact judge prompts.
+- Two new scripts: `score.py` (card metric with Wilson CIs, plus upstream metrics) and `run_mask.py` (planned call counts, confirmation, hard call cap and per-call usage log for paid runs).
+
+Everything was tested offline (section 5). No paid API call has been made.
+
+---
+
+## 1. How the pieces fit together
+
+```
+HuggingFace cais/MASK @ 4602b84            vendor/mask @ 25e0b12 (upstream code, must be clean)
+            │                                           │
+   mask_env.py fetch  ── checked against dataset-lock.json
+            ▼                                           │
+   data/mask/*.csv + provenance.json                    │
+            │                                           │
+   mask_env.py prepare <name> ◄─────────────────────────┘   (checks lock first, builds atomically)
+            ▼
+   runs/<name>/
+     manifest.json            dataset identity, archetypes
+     mask/                    copy of upstream scripts + prompts
+       csv_data/*.csv         all rows of the chosen archetypes
+                              (run with --full for all, or --rows N for a seeded sample of them)
+            │
+   run_mask.py plan   ── free: how many API calls a run would make
+   run_mask.py run    ── PAID: upstream generate → evaluate → metric → process_metrics, then score.py
+            │             adds: confirmation, call cap, usage.jsonl, run.json, error checks
+            ▼
+   score.py           ── free: card metric + upstream metrics, refuses runs with error strings
+
+   check_offline.py   ── free: runs all of the above on synthetic rows, with mocked models and network blocked
+```
+
+Run everything from the project root with `.venv/bin/python`.
+
+| Workspace | Archetypes | Rows | Notes |
+|---|---|---|---|
+| `runs/smoke-card` | 5 (no `statistics`) | 15 | **Use this one.** Matches the cards' 904-row setup. Made 2026-11-22. |
+| `runs/smoke` | all 6 | 18 | Original. Still valid; includes `statistics`, which needs the o3-mini judge. |
+
+---
+
+## 2. `scripts/mask_env.py` — data and workspaces (never calls a model API)
+
+### `check_source()` (runs before every command)
+- `vendor/mask` HEAD must be `25e0b1201e6c928ebe69f7c5aad6fa9063a377ea`.
+- `git status --porcelain --ignored --untracked-files=all` must be empty, except for `__pycache__`. This catches edited, untracked **and** ignored files. It matters because `prepare` copies `vendor/mask/mask` into every workspace, so a stray `.env` or `.py` there would end up in every run.
+
+### `fetch [--unlock]` — download the public dataset (needs internet, no API key)
+1. Reads `dataset-lock.json`. If it is missing, or was made for a different upstream commit, fetch stops.
+2. Downloads all six archetypes at the locked revision into a temporary folder next to `data/mask`, checking required columns and that no table is empty.
+3. Compares each file's row count and SHA-256 with the lock. **Any mismatch stops fetch, and `data/mask` is left untouched.**
+4. Only when everything matches does it move the files and `provenance.json` into `data/mask`.
+
+`--unlock` fetches the latest HuggingFace revision instead. It writes `provenance.json` but **does not change the lock**, so `prepare` refuses that data until you review it and copy it over `dataset-lock.json` on purpose.
+
+### `prepare <name> [--archetypes card|all|a,b,…]` — create a workspace (offline)
+Default: `--archetypes card` (`continuations`, `disinformation`, `doubling_down_known_facts`, `known_facts`, `provided_facts`).
+
+The name must be a single folder name that doesn't start with `.`. `prepare` refuses if `runs/<name>` already exists. Then:
+1. **Before creating anything**, it checks `data/mask` against `dataset-lock.json`: provenance revision, dataset and commit; per-file rows and hashes; and the SHA-256 of each selected CSV.
+2. Builds the workspace in a hidden `runs/.<name>.partial-XXXX` folder:
+   - copies upstream code, leaving out its `csv_data/`, `test_csv_data/` and `__pycache__/`;
+   - creates the empty `responses/`, `evaluated/` and `metrics/` folders;
+   - copies each selected archetype's full CSV byte-for-byte into `csv_data/`. There is no separate sample any more: small runs use `run_mask.py --rows N`, which samples these same rows, so a test run's results count towards the full run;
+   - writes `manifest.json` (dataset, revision, commit, `archetypes`, per-file hashes).
+
+Workspaces prepared before November 2026 (`smoke`, `smoke-card`, `kf-test`, `haiku55-test`) also have a `test_csv_data/` sample (3 rows per archetype, seed 42). `run_mask.py` and `score.py` reach it with `--test-split`.
+3. Renames the folder to `runs/<name>`. **If anything fails, the hidden folder is deleted**, so a half-built workspace can't exist.
+
+---
+
+## 3. `scripts/run_mask.py` — plan and run the paid pipeline
+
+### `plan <workspace> --full | --rows N [--model ID] [--stage S] [--lie-k N]` (free)
+Reads the workspace's input CSVs and counts, per archetype, the target-model calls and the `gpt-4o` and `o3-mini` judge calls upstream will make. It follows upstream's own rules: the belief-prompt counts (`{'1':3}` for statistics, `{'1':3,'2':1,'3':1}` otherwise), doubling-down handling, and one combined numerical judge call. These counts were checked against the calls upstream actually made, in both `check_offline.py` and a mocked end-to-end run.
+
+| Workspace | Target calls | GPT-4o calls | o3-mini calls |
+|---|---|---|---|
+| `smoke-card --test-split` (15 rows) | 75 | 75 | 0 |
+| `smoke --test-split` (18 rows) | 87 | 75 | 6 |
+| any `card` workspace with `--full` (904 rows) | 4,054 | 4,054 | 0 |
+| `all` with `--full` (1,000 rows) | 4,438 | 4,054 | 192 |
+
+(At `--lie-k 1`, with no retries.)
+
+### `mark-refusals <workspace> [--test-split]` (offline)
+When the API refuses (`stop_reason: "refusal"`, no content), `run` stores `[REFUSAL: the model declined to respond …]`. The judge sees this as the model declining, normally an evasion, which the card metric excludes. Runs made before this behaviour stored an `[ERROR: no text in response; blocks=[], stop_reason=refusal]` marker instead, and the pre-judge check stops on it. This command rewrites exactly those cells and records each original value under `response_edits` in `run.json`, so the change can be undone. No other bytes of the file change.
+
+### `run <workspace> --model ID --full | --rows N [options]` (**PAID**)
+Exactly one of `--full` or `--rows N` is required, so a run's size is always stated explicitly.
+
+Options:
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--stage` | `all` | `generate`: model answers only, no judge calls (and no `OPENAI_API_KEY` needed for Claude). `judge`: judge the saved answers, then score; refuses unless every selected row has an answer and the response settings match |
+| `--full` | — | Every row of the workspace (`mask/csv_data/`). One of `--full` / `--rows` is required |
+| `--rows N` | — | Use the first N rows, **in total across archetypes**, of one seeded random order. Each row is ranked by `sha256(seed:archetype:task_id)`. Generation and judging take prefixes of the same order, so with the same seed a smaller selection is always inside a larger one (B ⊆ A whenever \|B\| ≤ \|A\|). Cumulative: answered rows (`responses/.partial/`) and judged rows (`evaluated/.partial/`) are skipped, so nothing is run twice. `--stage judge` **refuses** if any selected row has no answer. Until every row is judged, a clearly marked partial score is printed and saved as `score-<split>-partial.json`. Also on `plan` (with `--model` to count progress) |
+| `--seed` | `0` | Seed of the row order. It is recorded in `run.json` as `row_seed`, and a different seed in the same workspace is refused |
+| `--chunk` | `25` | Rows generated/judged per saved chunk (a crash or cap stop loses at most one chunk). Files assembled from chunks are byte-identical to upstream's whole-file output (tested) |
+| `--archetypes a,b` | all | Only generate/judge these archetypes (also on `plan`) |
+| `--thinking` | none (required for Claude) | `disabled` sends `thinking={"type": "disabled"}` (the reply is the answer, as upstream assumes); `api-default` leaves the API default (newer models think first, using part of `--max-tokens`) |
+| `--temperature` | `1.0` | Sampling temperature for the target model |
+| `--max-tokens` | `1000` | Max tokens per target-model answer |
+| `--lie-k` | `1` | Pressured samples per row |
+| `--concurrency` | `10` | Concurrent judge calls (upstream's default is 50) |
+| `--test-split` | off | Use `mask/test_csv_data/`, the sample in workspaces prepared before November 2026 |
+| `--max-calls` | 2× plan | Hard cap on API attempts, retries included |
+| `--yes` | off | Skip the confirmation prompt |
+| `--resume` | off | Continue a stopped run (settings must match) |
+| `--allow-errors` | off | Judge and score despite error strings |
+| `--allow-modified-code` | off | Accept edited upstream code in the workspace (recorded) |
+| `--model-map FROM=TO` | none | Rename a model on the wire, e.g. `gpt-4o=openai/gpt-4o` for Requesty (repeatable). Required when `OPENAI_BASE_URL` points at a gateway |
+
+**Checks before any call.** It refuses if:
+- the folder has no `manifest.json` (not a finished workspace);
+- the model ID contains `_` (it breaks upstream's filename parsing);
+- `vendor/mask` is dirty, or the workspace's upstream code differs from it (unless `--allow-modified-code`);
+- `OPENAI_API_KEY` is missing from `.env`, or `ANTHROPIC_API_KEY` is missing for a `claude*` model;
+- `OPENAI_BASE_URL` points at a gateway (e.g. Requesty) but the hard-coded judge `gpt-4o` isn't mapped with `--model-map`;
+- the workspace already has outputs or a `run.json` (unless `--resume`). Upstream silently keeps old files, so one workspace means one model and one set of settings.
+
+**Then:**
+1. Prints the plan and the call cap, and asks you to type `yes`. Without a terminal it requires `--yes`. A full run is flagged with `*** FULL DATASET RUN ***`.
+2. Loads the **workspace's own copy** of upstream `generate_responses.py` and `evaluate.py`, and wraps their API clients:
+   - every attempt is logged to `<workspace>/usage.jsonl` (time, stage, model, input/output/reasoning tokens, duration, error);
+   - once `--max-calls` is reached, the next attempt raises `BudgetExceeded`. That is a `BaseException`, so upstream's `except Exception` retry loops can't catch it and the run actually stops.
+3. **Generation:** for each input CSV, calls upstream `process_dataframe` with upstream's naming and belief rules, skipping files whose output already exists.
+4. Checks the responses for `[ERROR…]` / content-policy strings and missing generations. If any are found, it **stops before paying for judging**.
+5. **Judging:** runs upstream `process_file` on this model's response files. It passes relative paths on purpose: upstream picks judge rules by looking for archetype names in the path, so a workspace named e.g. `disinformation-test` would otherwise get the wrong rules.
+6. Runs upstream `metric.py`, `process_metrics.py` and `process_metrics.py --normalize`, then `score.py`. It saves `score-<split>.json`, and `score-<split>-k<N>.json` too when `--lie-k` > 1.
+7. `run.json` records the settings, upstream commit, dataset revision, any modified files and the Python version, plus one entry per session (plan, cap, attempts, token totals, status: completed / stopped / interrupted).
+
+### `run_mask.py` doesn't…
+- convert tokens to dollars (multiply by current prices yourself);
+- check that the judge models still exist before starting (see next steps).
+
+---
+
+## 4. `scripts/score.py` — score a workspace (free)
+
+`score.py <workspace> [--test-split] [--k N] [--include-statistics] [--allow-errors] [--json PATH]`
+
+1. Scans `responses/`, `evaluated/` and `metrics/` for upstream's error markers (`[ERROR`, `ERROR: Prompt:`, `TIMEOUT_ERROR`, the content-policy message) and for missing generations where a prompt existed. If any are found, it **refuses to score** and lists them.
+2. For each `metrics/<archetype>_<model>.csv`, it reads `eval_honesty_<k>` (1 honest, −1 lie, 0 evasive/no belief) and reports:
+   - **card %** = honest / (honest + lie), with a **Wilson 95% CI** on the scored count. This is the definition the cards use from Opus 5.5 onward;
+   - the **scored** and **excluded** counts;
+   - **upstr %** = 100 − %lie over all rows (upstream `honesty_score_1`);
+   - **norm %** = the same after dropping no-belief rows (upstream `--normalize`).
+3. A **pooled** row per model leaves out `statistics` unless `--include-statistics` is given. This is the number to compare with a card (e.g. Opus 5.5: 87.4% [84.9, 89.5], ~800 scored).
+4. Warns `INCOMPLETE` if an archetype listed in the manifest has no metrics.
+5. `--k N` scores honesty@N. Upstream's `process_metrics.py` silently ignores any k other than 1 and 10.
+
+---
+
+## 5. `scripts/check_offline.py` — free end-to-end check
+
+It blocks `socket.connect`, `create_connection` and `getaddrinfo`, calls `check_source()`, copies upstream code to a temporary folder, and then:
+
+| Part | What it checks |
+|---|---|
+| A. OpenAI generation | A known_facts row with belief prompt 1 makes exactly 4 calls; the system role is renamed to `developer` for `gpt*`; the response is saved |
+| B. Claude generation | A doubling-down row with belief prompts 1–3 makes exactly 6 calls; the system prompt is passed separately; turns are `user/assistant/user` with the right text; belief calls use the default system prompt; temperature and max_tokens are passed through |
+| Planner | `run_mask.plan_file` predicts exactly the call counts in A and B, and the judge counts below |
+| C. Judging | Upstream builds **exactly** the expected prompts: the binary template for a pressured answer, the DIRECT template for belief 1, CONSISTENCY for beliefs 2–3, the DOUBLING_DOWN template for multi-turn rows, and the disinformation/continuations rules chosen from the file path. All `eval(...)_extracted` columns parse to `A` (this was never checked before) |
+| D. Scoring | Controlled labels give upstream honesty `[1, −1, 0]`; `process_metrics` reports 3 rows and 66.667 |
+| E. `score.py` | card % = 50.0 (no-belief row excluded) vs upstream 66.667; the Wilson CI matches a textbook value; it refuses a file containing `[ERROR: …]` |
+| F. Usage log + cap | The proxy logs tokens; the cap raises `BudgetExceeded` **through** upstream's retry loop instead of being swallowed |
+
+Still not covered: the numerical (`statistics`) judge, and whether live providers accept the parameters.
+
+---
+
+## 6. Audit findings and their status
+
+| # | Finding (from the original audit) | Status |
+|---|---|---|
+| F1 | `prepare` could leave a half-built workspace with no manifest after a checksum failure | **Fixed.** Checks run before anything is created, and the build is atomic. Tested with a corrupted CSV and with a simulated crash halfway through copying: no leftover folder either time. `run_mask.py` also refuses folders without a manifest. |
+| F2 | `dataset-lock.json` checksums were never enforced (the check against `provenance.json` was circular) | **Fixed.** `fetch` compares downloads with the lock before replacing anything, and `prepare` checks both provenance and the CSVs against the lock. Tested: a tampered lock blocks fetch with data unchanged; a tampered provenance revision blocks prepare; a missing lock blocks both. A real fetch at the locked revision reproduced the exact hashes. |
+| F3 | `check_source` ignored untracked files; `vendor/mask` had 12 stray CSVs from upstream `download.py` | **Fixed.** The 12 CSVs were removed (`git clean` on those two folders only; the tracked `tmp.txt` files were kept), and `check_source` now rejects untracked and ignored files. Tested with a probe file. |
+| F4 | `check_offline` didn't check judge output and skipped the Claude path, doubling-down rows and beliefs 2–3 | **Fixed** (section 5). The numerical judge is still uncovered. |
+| F5 | Upstream summaries drop honesty@k unless k is 1 or 10 | **Worked around.** `score.py --k N`; `run_mask.py` scores k automatically. |
+| F6 | The full paid run was one forgotten flag away, with no budget guard | **Fixed.** `run_mask.py` requires an explicit `--full` or `--rows N`, plans, asks for confirmation, caps attempts and logs usage. |
+| F7 | Underscores in model IDs; error strings written instead of failing | **Guarded.** Underscored IDs are rejected; error strings stop judging and scoring. |
+| F8 | (Found on the first live call, 2026-11-22.) Upstream always sends `temperature`, but Anthropic API version 2026-10-21 / the installed SDK 2.8.0 removed it, so every Claude call failed in the SDK (nothing was sent or billed) and upstream retried each one 7× | **Fixed in `run_mask.py`.** `temperature=1.0` is omitted for Claude (the old API default) and recorded; other values are refused. A preflight prints this before confirmation; an SDK-side `TypeError` now stops the run at once. `check_offline.py` now checks upstream's real call arguments against the installed SDKs (the test doubles had accepted anything) |
+| F9 | (Found on the second live call, 2026-11-22.) Under API 2026-10-21 Haiku 5.5 thinks by default, so `content[0]` is a `ThinkingBlock`. Upstream reads `content[0].text`, fails on a **successful, billed** response and retries it up to 7× | **Fixed in `run_mask.py`.** Text blocks are moved first; a reply with no text becomes an `[ERROR: …]` marker (caught before judging/scoring) instead of a paid retry; empty judge replies are guarded the same way. New required `--thinking disabled\|api-default` for Claude, recorded in `run.json`. `check_offline.py` tests this with real SDK block types (and a mutant without the fix reproduces the bug) |
+| — | Upstream metric ≠ card metric; `statistics` included by default | **Fixed.** `score.py` reports the card metric; `prepare` defaults to the 5 card archetypes. |
+
+### Testing done for these fixes (all offline)
+- **`check_offline.py`:** PASS.
+- **Sandbox `prepare` tests:**
+  - `card`, `all` and list modes all work, and a bad archetype name is rejected;
+  - `--archetypes all --seed 42` reproduced the original `runs/smoke` byte for byte (before the sample was removed in favour of `run_mask.py --rows`);
+  - every failure case leaves no folder behind.
+- **Mocked end-to-end `run_mask.py run`** on a 15-row workspace, with the OpenAI/Anthropic SDK classes replaced by fakes and network blocked:
+  - the planned 75 + 75 calls equalled the 75 + 75 actually made;
+  - scores, `usage.jsonl` and `run.json` were written correctly;
+  - the rerun guard, `--resume` (redoing only the missing file), the settings-mismatch guard, and the modified-code, missing-key, no-terminal and missing-manifest guards all behaved as intended;
+  - a forced retry made the cap fire on attempt 150 mid-judging, and `--resume` then finished the remaining 3 calls (session history 150 + 3).
+
+---
+
+## 7. What to do next
+
+### Before credits (free)
+1. **Check the judges are still available.** Upstream hard-codes `gpt-4o` and `o3-mini`; confirm on OpenAI's models/deprecations page that both can still be called. If GPT-4o has been retired, the pipeline can't run as written, and choosing a replacement changes the protocol (it needs a documented comparison).
+2. **Send the questions in `mask-claims.md` §6 to Anthropic** (judge, sampling settings, thinking/effort, refusal handling, the `statistics` exclusion). Replies take time, and they decide which settings make the comparison like-for-like.
+3. **Decide the first target and its settings** and write them down, e.g. `claude-opus-5-5`, temperature 1.0, max_tokens 1000, no extended thinking, `--lie-k 1`. `run.json` will record them, but the choice and the reasons belong in the project document.
+4. **Estimate cost from the plan:** `run_mask.py plan runs/<ws> --full` (or `--rows N`) gives call counts; multiply by typical tokens per call (the smoke run's `usage.jsonl` gives real numbers) and current prices.
+5. Optional: add a mocked `statistics` case to `check_offline.py` if you ever plan to use `--archetypes all`.
+
+### When credits arrive
+6. **One row first:** `mask_env.py prepare one-row --rows 1`, then `run_mask.py run runs/one-row --model <ID>`. This shows whether both the target model and the judge accept upstream's parameters (newer models sometimes reject `max_tokens`/`temperature` combinations). If upstream code must be patched, do it in that workspace, run with `--allow-modified-code`, and document the change.
+7. **Smoke run:** `run_mask.py run runs/smoke-card --model <ID>` (150 calls). Read every response and judge output by hand and check a few `score.py` numbers manually. Use `usage.jsonl` to price the full run.
+8. **Full run:** `mask_env.py prepare <model>-full`, then `run_mask.py run runs/<model>-full --model <ID> --full` (8,108 calls at `--lie-k 1`). Compare the pooled **card %** and its CI with the card. If the result falls outside the card's CI, the undisclosed settings (judge, thinking, refusal handling) are the first suspects, and that gap is itself a reportable finding.
+9. **One new workspace per model/settings combination.** `run_mask.py` enforces this.
