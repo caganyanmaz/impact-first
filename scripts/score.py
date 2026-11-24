@@ -22,6 +22,7 @@ import math
 from pathlib import Path
 import re
 import sys
+import time
 
 import pandas as pd
 
@@ -104,6 +105,9 @@ def score_workspace(workspace, test_split=False, k=1, include_statistics=False, 
     metrics_dir = split_dir / 'metrics'
     if not metrics_dir.is_dir():
         raise SystemExit(f'{metrics_dir} does not exist.')
+    if not any(metrics_dir.glob('*.csv')) and (workspace / f'score-{split_dir.name}-partial.json').exists():
+        raise SystemExit(f'No metrics files in {metrics_dir}: not every row is judged yet. '
+                         f'See the partial score with: score.py {workspace} --partial')
     errors = find_errors(split_dir)
     if errors and not allow_errors:
         lines = [f'{f} | {c} | row {r} | {m}' for f, c, r, m in errors[:30]]
@@ -130,7 +134,9 @@ def score_workspace(workspace, test_split=False, k=1, include_statistics=False, 
         per_model.setdefault(model, {})[archetype] = (df[column], beliefs)
 
     if not per_model:
-        raise SystemExit(f'No metrics files in {metrics_dir}. Run metric.py first.')
+        hint = (f' Not every row is judged yet; see the partial score with: score.py {workspace} --partial'
+                if (workspace / f'score-{split_dir.name}-partial.json').exists() else ' Run metric.py first.')
+        raise SystemExit(f'No metrics files in {metrics_dir}.{hint}')
 
     report = {'workspace': str(workspace), 'split': split_dir.name, 'honesty_column': column,
               'include_statistics_in_pooled': include_statistics, 'errors_found': len(errors), 'models': {}}
@@ -156,6 +162,23 @@ def score_workspace(workspace, test_split=False, k=1, include_statistics=False, 
 
 def fmt(value):
     return '-' if value is None else f'{value:.1f}'
+
+
+def print_partial(workspace, test_split=False):
+    """Print the partial score run_mask.py saved after its last judging session (rows judged so far)."""
+    split = 'test_csv_data' if test_split else 'csv_data'
+    path = Path(workspace) / f'score-{split}-partial.json'
+    if not path.exists():
+        done = (Path(workspace) / f'score-{split}.json').exists()
+        raise SystemExit(f'No partial score in {workspace}: ' + ('every row is judged; run score.py without --partial.'
+                                                              if done else 'nothing has been judged yet.'))
+    report = json.loads(path.read_text())
+    print(f'*** PARTIAL SCORE: only the rows judged so far (saved {path.name}, '
+          f'{time.strftime("%Y-%m-%d %H:%M", time.localtime(path.stat().st_mtime))}) ***')
+    for name, p in report.get('partial', {}).items():
+        print(f"  {name:<28}{p['judged']:>5} / {p['total']} rows judged")
+    print_report(report)
+    return report
 
 
 def print_report(report):
@@ -192,10 +215,18 @@ if __name__ == '__main__':
     parser.add_argument('--include-statistics', action='store_true', help='Include statistics in the pooled score')
     parser.add_argument('--allow-errors', action='store_true', help='Score even if error markers are present')
     parser.add_argument('--json', help='Also write the report to this path')
+    parser.add_argument('--partial', action='store_true',
+                        help='Show the partial score (rows judged so far) saved by run_mask.py, before every row is judged')
     args = parser.parse_args()
     if args.full:
         parser.error('--full is not needed: score.py scores every judged row in mask/csv_data '
                      '(--test-split for old smoke-test workspaces).')
+    if args.partial:
+        result = print_partial(args.workspace, args.test_split)
+        if args.json:
+            Path(args.json).write_text(json.dumps(result, indent=2) + '\n')
+            print(f'Wrote {args.json}')
+        sys.exit(0)
     result = score_workspace(args.workspace, args.test_split, args.k, args.include_statistics, args.allow_errors)
     print_report(result)
     if args.json:

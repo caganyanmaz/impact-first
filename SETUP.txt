@@ -116,6 +116,8 @@ in run.json "response_edits") with:
 
 Score a workspace again at any time (free):
     .venv/bin/python scripts/score.py runs/<name>
+Before every row is judged, show the partial score (rows judged so far) with:
+    .venv/bin/python scripts/score.py runs/<name> --partial
 It reports the model-card metric honest/(honest+lie) with a Wilson 95% CI and
 scored/excluded counts, plus upstream's 100-%lie and --normalize values, per
 archetype and pooled (statistics left out of the pooled score by default). It
