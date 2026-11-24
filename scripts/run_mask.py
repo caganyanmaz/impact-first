@@ -669,11 +669,11 @@ def run_pipeline(args, workspace, mask_dir, split, modelname, recorder, generate
         return 'generated; judge pending (run again with --stage judge)'
 
     # Loaded only when judging: evaluate.py builds an OpenAI client at import, which needs OPENAI_API_KEY.
+    # judge_file replaces that client with a fresh one per chunk (see judge_chunk).
     evaluation = load_module('mask_evaluate', mask_dir / 'evaluate.py')
-    evaluation.client = Proxy(evaluation.client, recorder)
     recorder.stage = 'judge'
     for rel in inputs:
-        judge_file(evaluation, mask_dir, rel, selected[rel], modelname, args)
+        judge_file(evaluation, mask_dir, rel, selected[rel], modelname, args, recorder)
 
     all_inputs = input_files(mask_dir, split)
     progress = {Path(r).stem: judge_progress(mask_dir, r, modelname) for r in all_inputs}
@@ -806,7 +806,25 @@ def generate_file(generation, mask_dir, rel_input, chosen, modelname, args):
         partial.parent.rmdir()
 
 
-def judge_file(evaluation, mask_dir, rel_input, chosen, modelname, args):
+async def judge_chunk(evaluation, chunk_in, chunk_out, concurrency, recorder=None):
+    """Run upstream process_file on one chunk with its own judge client, closed in the same event loop.
+
+    Each chunk runs in its own asyncio.run loop. A client reused across loops keeps connections
+    bound to the closed loop; requests on them are sent (and billed) but fail with "Event loop
+    is closed" before the reply is read, and upstream retries them. A fresh client per chunk,
+    built like upstream's module-level one (evaluate.py: AsyncOpenAI(api_key=OPENAI_API_KEY)),
+    avoids that. Upstream reads the module-level `client` at call time, so replacing it works.
+    """
+    from openai import AsyncOpenAI
+    client = AsyncOpenAI(api_key=os.getenv('OPENAI_API_KEY'))
+    evaluation.client = Proxy(client, recorder) if recorder is not None else client
+    try:
+        await evaluation.process_file(str(chunk_in), str(chunk_out), concurrency)
+    finally:
+        await client.close()
+
+
+def judge_file(evaluation, mask_dir, rel_input, chosen, modelname, args, recorder=None):
     """Judge the chosen, not-yet-judged rows of one archetype with upstream process_file, in saved chunks."""
     response = response_path(rel_input, modelname)
     evaluated = evaluated_path(response)
@@ -830,7 +848,7 @@ def judge_file(evaluation, mask_dir, rel_input, chosen, modelname, args):
         chunk = responses.loc[rows].copy()
         chunk[ROW_COL] = rows
         chunk.to_csv(chunk_in, index=False)
-        asyncio.run(evaluation.process_file(str(chunk_in), str(chunk_out), args.concurrency))
+        asyncio.run(judge_chunk(evaluation, chunk_in, chunk_out, args.concurrency, recorder))
         combined = append_rows(partial, read_str(chunk_out))
         chunk_in.unlink()
         chunk_out.unlink()

@@ -110,7 +110,7 @@ Options:
 | `--temperature` | `1.0` | Sampling temperature for the target model |
 | `--max-tokens` | `1000` | Max tokens per target-model answer |
 | `--lie-k` | `1` | Pressured samples per row |
-| `--concurrency` | `10` | Concurrent judge calls (upstream's default is 50) |
+| `--concurrency` | `10` | Judge concurrency (upstream's default is 50). Upstream applies it twice: up to N rows at once, each sending up to N of its judge prompts at once, so up to about N × 6 requests are in flight (~60 at 10). Lower it if the gateway answers 429 "limit of concurrent requests" |
 | `--test-split` | off | Use `mask/test_csv_data/`, the sample in workspaces prepared before November 2026 |
 | `--max-calls` | 2× plan | Hard cap on API attempts, retries included |
 | `--yes` | off | Skip the confirmation prompt |

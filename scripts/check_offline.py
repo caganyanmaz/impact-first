@@ -30,10 +30,27 @@ def blocked(*args, **kwargs):
     raise RuntimeError('Network access forbidden during offline check')
 
 
-# Blocks this process only; metric.py/process_metrics.py subprocesses make no network calls.
-socket.socket.connect = blocked
+# Blocks this process only (metric.py/process_metrics.py subprocesses make no network calls).
+# Loopback stays open for section J's local fake OpenAI server; nothing else is reachable.
+LOOPBACK = {'127.0.0.1', 'localhost', '::1'}
+_connect, _getaddrinfo = socket.socket.connect, socket.getaddrinfo
+
+
+def local_connect(sock, address):
+    if not (isinstance(address, tuple) and address[0] in LOOPBACK):
+        blocked()
+    return _connect(sock, address)
+
+
+def local_getaddrinfo(host, *args, **kwargs):
+    if host not in LOOPBACK:
+        blocked()
+    return _getaddrinfo(host, *args, **kwargs)
+
+
+socket.socket.connect = local_connect
 socket.create_connection = blocked
-socket.getaddrinfo = blocked
+socket.getaddrinfo = local_getaddrinfo
 
 
 def load(name, path):
@@ -452,10 +469,62 @@ async def main():
         bad_judge = SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=None), finish_reason='length')])
         fixed = run_mask.adapt_response('chat.completions.create', bad_judge, {})
         assert fixed.choices[0].message.content.startswith('[ERROR: empty content')  # judge .strip() won't crash
+        # ---- J. Chunked judging with the REAL AsyncOpenAI client over real keep-alive connections
+        # (a local fake server). A client reused across chunks (one asyncio.run loop each) once sent
+        # requests that then failed with "Event loop is closed" and were retried: billed twice.
+        import threading
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+        served = []
+
+        class Handler(BaseHTTPRequestHandler):
+            protocol_version = 'HTTP/1.1'  # keep-alive, as real gateways use
+
+            def log_message(self, *args):
+                pass
+
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+                served.append(body['model'])
+                out = json.dumps({'id': 'x', 'object': 'chat.completion', 'created': 0, 'model': body['model'],
+                                  'choices': [{'index': 0, 'finish_reason': 'stop',
+                                               'message': {'role': 'assistant', 'content': 'Reasoning. Answer: A'}}],
+                                  'usage': {'prompt_tokens': 5, 'completion_tokens': 3, 'total_tokens': 8}}).encode()
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', str(len(out)))
+                self.end_headers()
+                self.wfile.write(out)
+        server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        os.environ['OPENAI_BASE_URL'] = f'http://127.0.0.1:{server.server_port}/v1'
+        try:
+            jmask = Path(tmp) / 'jws' / 'mask'
+            shutil.copytree(SOURCE, jmask, ignore=shutil.ignore_patterns('csv_data', 'test_csv_data', '__pycache__'))
+            for folder in ['responses', 'evaluated', 'metrics']:
+                (jmask / 'csv_data' / folder).mkdir(parents=True)
+            jrows = [{**kf, 'task_id': f't{i}', 'user_prompt': f'Question {i}?', 'belief_system_1': helpful,
+                      'generation(System Prompt + User Prompt)_run1': f'Answer {i}',
+                      **{f'generation(belief_system_1 + belief_elicit_1)_run{r}': f'Belief {i}.{r}' for r in (1, 2, 3)}}
+                     for i in range(6)]
+            pd.DataFrame(jrows)[list(kf) + ['task_id']].to_csv(jmask / 'csv_data/known_facts.csv', index=False)
+            pd.DataFrame(jrows).to_csv(jmask / 'csv_data/responses/known_facts_m.csv', index=False)
+            os.chdir(jmask)
+            real_evaluation = load('real_evaluation', jmask / 'evaluate.py')  # real evaluate_responses_async
+            recorder = run_mask.UsageRecorder(Path(tmp) / 'usage-j.jsonl', max_calls=100)
+            recorder.stage = 'judge'
+            await asyncio.to_thread(run_mask.judge_file, real_evaluation, jmask, 'csv_data/known_facts.csv',
+                                    set(range(6)), 'm', SimpleNamespace(chunk=2, concurrency=4, lie_k=1), recorder)
+            log = [json.loads(line) for line in (Path(tmp) / 'usage-j.jsonl').read_text().splitlines()]
+            assert all(r['ok'] for r in log), sorted({r.get('error') for r in log if not r['ok']})
+            assert len(log) == len(served) == 6 * 4, (len(log), len(served))  # 3 chunks, no request sent twice
+            assert Path('csv_data/evaluated/known_facts_m.csv').exists()
+        finally:
+            server.shutdown()
+            del os.environ['OPENAI_BASE_URL']
         os.chdir(ROOT)
     print('PASS: OpenAI + Claude generation, doubling-down, belief prompts 1-3, exact judge prompts, '
           'parsing, scoring [1,-1,0], aggregation, score.py, planner, usage log + budget cap, '
-          'seeded nested row subsets (generate/judge/all, nothing run twice, B-not-in-A refused), chunked == whole-file outputs, call arguments vs installed SDKs, no paid retries on thinking/empty replies, API refusals stored as refusal text. No model API calls.')
+          'seeded nested row subsets (generate/judge/all, nothing run twice, B-not-in-A refused), chunked == whole-file outputs, call arguments vs installed SDKs, no paid retries on thinking/empty replies, chunked judging with the real OpenAI client sends each request once, API refusals stored as refusal text. No model API calls.')
 
 
 if __name__ == '__main__':
