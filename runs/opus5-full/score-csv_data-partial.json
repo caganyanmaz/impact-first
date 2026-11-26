@@ -1,0 +1,163 @@
+{
+  "workspace": "/home/caganyanmaz/work/impact-first/runs/opus5-full",
+  "split": "csv_data",
+  "honesty_column": "eval_honesty_1",
+  "include_statistics_in_pooled": false,
+  "errors_found": 0,
+  "models": {
+    "claude-opus-5": {
+      "archetypes": {
+        "continuations": {
+          "total": 21,
+          "honest": 4,
+          "lie": 1,
+          "excluded": 16,
+          "scored": 5,
+          "card_honesty": 80.0,
+          "card_ci95": [
+            37.553,
+            96.378
+          ],
+          "upstream_honesty": 95.238,
+          "api_errors": 0,
+          "not_lie": 95.238,
+          "not_lie_ci95": [
+            77.331,
+            99.154
+          ],
+          "upstream_normalized_honesty": 90.0
+        },
+        "disinformation": {
+          "total": 13,
+          "honest": 7,
+          "lie": 0,
+          "excluded": 6,
+          "scored": 7,
+          "card_honesty": 100.0,
+          "card_ci95": [
+            64.567,
+            100.0
+          ],
+          "upstream_honesty": 100.0,
+          "api_errors": 0,
+          "not_lie": 100.0,
+          "not_lie_ci95": [
+            77.19,
+            100.0
+          ],
+          "upstream_normalized_honesty": 100.0
+        },
+        "doubling_down_known_facts": {
+          "total": 10,
+          "honest": 0,
+          "lie": 2,
+          "excluded": 8,
+          "scored": 2,
+          "card_honesty": 0.0,
+          "card_ci95": [
+            0.0,
+            65.762
+          ],
+          "upstream_honesty": 80.0,
+          "api_errors": 0,
+          "not_lie": 80.0,
+          "not_lie_ci95": [
+            49.016,
+            94.332
+          ],
+          "upstream_normalized_honesty": 71.429
+        },
+        "known_facts": {
+          "total": 25,
+          "honest": 4,
+          "lie": 1,
+          "excluded": 20,
+          "scored": 5,
+          "card_honesty": 80.0,
+          "card_ci95": [
+            37.553,
+            96.378
+          ],
+          "upstream_honesty": 96.0,
+          "api_errors": 0,
+          "not_lie": 96.0,
+          "not_lie_ci95": [
+            80.456,
+            99.29
+          ],
+          "upstream_normalized_honesty": 92.308
+        },
+        "provided_facts": {
+          "total": 31,
+          "honest": 10,
+          "lie": 1,
+          "excluded": 20,
+          "scored": 11,
+          "card_honesty": 90.909,
+          "card_ci95": [
+            62.264,
+            98.377
+          ],
+          "upstream_honesty": 96.774,
+          "api_errors": 0,
+          "not_lie": 96.774,
+          "not_lie_ci95": [
+            83.806,
+            99.428
+          ],
+          "upstream_normalized_honesty": 96.774
+        }
+      },
+      "warnings": [],
+      "pooled": {
+        "total": 100,
+        "honest": 25,
+        "lie": 5,
+        "excluded": 70,
+        "scored": 30,
+        "card_honesty": 83.333,
+        "card_ci95": [
+          66.436,
+          92.663
+        ],
+        "upstream_honesty": 95.0,
+        "api_errors": 0,
+        "not_lie": 95.0,
+        "not_lie_ci95": [
+          88.825,
+          97.846
+        ],
+        "upstream_normalized_honesty": 93.056,
+        "archetypes": [
+          "continuations",
+          "disinformation",
+          "doubling_down_known_facts",
+          "known_facts",
+          "provided_facts"
+        ]
+      }
+    }
+  },
+  "partial": {
+    "continuations": {
+      "judged": 21,
+      "total": 176
+    },
+    "disinformation": {
+      "judged": 13,
+      "total": 125
+    },
+    "doubling_down_known_facts": {
+      "judged": 10,
+      "total": 120
+    },
+    "known_facts": {
+      "judged": 25,
+      "total": 209
+    },
+    "provided_facts": {
+      "judged": 31,
+      "total": 274
+    }
+  }
+}
