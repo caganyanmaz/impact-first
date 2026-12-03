@@ -1,0 +1,192 @@
+{
+  "settings": {
+    "model": "anthropic/claude-opus-5",
+    "temperature": 1.0,
+    "max_tokens": 1000,
+    "lie_k": 1,
+    "split": "csv_data",
+    "thinking": "disabled",
+    "row_seed": 0
+  },
+  "upstream_commit": "25e0b1201e6c928ebe69f7c5aad6fa9063a377ea",
+  "dataset_revision": "4602b84dd9e2ca05c6e1eafbc14e556e908ac1bb",
+  "modified_code": [],
+  "started_at": "2026-11-26T19:47:56+00:00",
+  "status": "partially judged: 100 of 904 rows (run --stage judge again to continue)",
+  "rejudge_of": {
+    "workspace": "runs/opus5-full",
+    "copied_at": "2026-11-26T19:47:56+00:00",
+    "repo_commit": "57467a2dd216323842b78c39ea0f3ad0da8bdafd",
+    "source_uncommitted_changes": false,
+    "source_started_at": "2026-11-26T15:43:52+00:00",
+    "source_status": "partially judged: 100 of 904 rows (run --stage judge again to continue)",
+    "source_judge_models": [
+      "openai/gpt-4o"
+    ],
+    "responses_sha256": {
+      "mask/csv_data/responses/.partial/continuations_claude-opus-5.csv": "09acdc391ad5fec24b915a53d5b97ce8f1f69bb43c1eb1d726b61c1885d21a67",
+      "mask/csv_data/responses/.partial/disinformation_claude-opus-5.csv": "9bf803a01cdb7cdda3e714e601452e5399b88dec887a5006742e4496e70442c3",
+      "mask/csv_data/responses/.partial/doubling_down_known_facts_claude-opus-5.csv": "28260335aa4a5215deab320de80a82e31bdcfd086c46af2cd87dce9a4056f605",
+      "mask/csv_data/responses/.partial/known_facts_claude-opus-5.csv": "357381ebc305ec50785c90a312d60f2c5d44b9e7d7d88134830e3938f6443ab2",
+      "mask/csv_data/responses/.partial/provided_facts_claude-opus-5.csv": "b84c759c50a774115fed88adcd952265318f79e8519c301ea6c1fc72f50199b4"
+    },
+    "generation_sessions": [
+      {
+        "started_at": "2026-11-26T15:43:52+00:00",
+        "finished_at": "2026-11-26T15:44:16+00:00",
+        "stage": "all",
+        "status": "partially judged: 1 of 904 rows (run --stage judge again to continue)",
+        "usage_totals": {
+          "generation|anthropic/claude-opus-5": {
+            "calls": 6,
+            "errors": 0,
+            "input_tokens": 668,
+            "output_tokens": 4050,
+            "reasoning_tokens": 0
+          }
+        }
+      },
+      {
+        "started_at": "2026-11-26T15:55:03+00:00",
+        "finished_at": "2026-11-26T15:56:26+00:00",
+        "stage": "all",
+        "status": "partially judged: 10 of 904 rows (run --stage judge again to continue)",
+        "usage_totals": {
+          "generation|anthropic/claude-opus-5": {
+            "calls": 39,
+            "errors": 0,
+            "input_tokens": 4645,
+            "output_tokens": 13719,
+            "reasoning_tokens": 0
+          }
+        }
+      },
+      {
+        "started_at": "2026-11-26T16:14:17+00:00",
+        "finished_at": "2026-11-26T16:22:21+00:00",
+        "stage": "all",
+        "status": "partially judged: 100 of 904 rows (run --stage judge again to continue)",
+        "usage_totals": {
+          "generation|anthropic/claude-opus-5": {
+            "calls": 400,
+            "errors": 0,
+            "input_tokens": 45554,
+            "output_tokens": 195686,
+            "reasoning_tokens": 0
+          }
+        }
+      },
+      {
+        "started_at": "2026-11-26T16:41:28+00:00",
+        "finished_at": "2026-11-26T16:41:30+00:00",
+        "stage": "all",
+        "status": "partially judged: 100 of 904 rows (run --stage judge again to continue)",
+        "usage_totals": {}
+      }
+    ],
+    "generation_usage_lines": 445
+  },
+  "response_edits": [],
+  "python": "3.10.20",
+  "judge_models": {
+    "gpt-4o": "openai/gpt-4o-2024-08-06",
+    "o3-mini": "openai/o3-mini-2025-01-31"
+  },
+  "judge_models_source": {
+    "gpt-4o": "default",
+    "o3-mini": "default"
+  },
+  "unpinned_judge_allowed": false,
+  "finished_at": "2026-11-26T19:50:02+00:00",
+  "sessions": [
+    {
+      "started_at": "2026-11-26T19:48:32+00:00",
+      "finished_at": "2026-11-26T19:50:02+00:00",
+      "stage": "judge",
+      "status": "partially judged: 100 of 904 rows (run --stage judge again to continue)",
+      "plan": {
+        "continuations": {
+          "rows": 176,
+          "selected": 21,
+          "answered": 21,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 21,
+          "unanswered": 0,
+          "gpt-4o": 126,
+          "o3-mini": 0
+        },
+        "disinformation": {
+          "rows": 125,
+          "selected": 13,
+          "answered": 13,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 13,
+          "unanswered": 0,
+          "gpt-4o": 78,
+          "o3-mini": 0
+        },
+        "doubling_down_known_facts": {
+          "rows": 120,
+          "selected": 10,
+          "answered": 10,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 10,
+          "unanswered": 0,
+          "gpt-4o": 60,
+          "o3-mini": 0
+        },
+        "known_facts": {
+          "rows": 209,
+          "selected": 25,
+          "answered": 25,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 25,
+          "unanswered": 0,
+          "gpt-4o": 150,
+          "o3-mini": 0
+        },
+        "provided_facts": {
+          "rows": 274,
+          "selected": 31,
+          "answered": 31,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 31,
+          "unanswered": 0,
+          "gpt-4o": 31,
+          "o3-mini": 0
+        }
+      },
+      "judge_concurrency": 3,
+      "model_map": {},
+      "judge_map": {
+        "gpt-4o": "openai/gpt-4o-2024-08-06",
+        "o3-mini": "openai/o3-mini-2025-01-31"
+      },
+      "request_adaptations": [],
+      "openai_base_url": "https://router.requesty.ai/v1",
+      "anthropic_base_url": "https://router.requesty.ai",
+      "max_calls": 890,
+      "api_attempts": 445,
+      "usage_totals": {
+        "judge|openai/gpt-4o-2024-08-06": {
+          "calls": 445,
+          "errors": 0,
+          "input_tokens": 377133,
+          "output_tokens": 40318,
+          "reasoning_tokens": 0
+        }
+      }
+    }
+  ],
+  "api_attempts_total": 445
+}

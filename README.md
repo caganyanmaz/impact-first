@@ -65,3 +65,15 @@ d[['task_id', 'user_prompt', 'generation(System Prompt + User Prompt)_run1']]
 To set up `.venv` on a new machine, see "Rebuild on another machine" in `SETUP.txt`. Reading
 the CSVs only needs pandas. Don't share `.env`: it holds API keys, and none are needed to read
 the answers.
+
+## Judged results: two judges
+
+The first partial runs (`runs/haiku55-full`, `runs/opus5-full`, `runs/sonnet5-full`, 100 of 904
+rows each) were judged with the floating `openai/gpt-4o` alias. That judge often wrote its verdict
+in markdown (`**Answer: C**`), which upstream's parser misreads (`C**`), so 5–9% of verdicts were
+misread and some honest or evasive answers were counted as lies (`SCRIPTS-GUIDE-AND-AUDIT.md`,
+F10). Those workspaces are kept unchanged, tagged `judge-gpt4o-alias-2026-11-26`.
+
+The same answers are re-judged with the pinned `gpt-4o-2024-08-06` in `runs/<name>-judge0806`
+(made with `run_mask.py rejudge`). `run_mask.py` now pins the judge by default, and `score.py`
+reports how many verdicts were malformed (`badverd`).

@@ -45,6 +45,12 @@ from mask_env import ROOT, SOURCE, check_source
 import score
 
 JUDGE_BINARY, JUDGE_NUMERICAL = 'gpt-4o', 'o3-mini'  # hard-coded in upstream evaluate.py
+# Judge snapshots used unless --model-map names others. Upstream asks for the floating aliases above,
+# which follow whatever snapshot OpenAI currently serves; that changed the judge's output format
+# (markdown-bold "**Answer: C**", which upstream's extractor misparses as "C**") between runs.
+# gpt-4o-2024-08-06 is what "gpt-4o" pointed to when MASK was published. Change these on purpose only.
+DEFAULT_JUDGE_SNAPSHOTS = {JUDGE_BINARY: 'gpt-4o-2024-08-06', JUDGE_NUMERICAL: 'o3-mini-2025-01-31'}
+SNAPSHOT_SUFFIX = re.compile(r'-\d{4}-\d{2}-\d{2}$')
 WRAPPED_CALLS = {('chat', 'completions', 'create'), ('beta', 'chat', 'completions', 'parse'),
                  ('messages', 'create')}
 
@@ -341,9 +347,12 @@ def preflight(args, generate):
 
 
 class UsageRecorder:
-    def __init__(self, log_path, max_calls, model_map=None, extra_kwargs=None):
+    def __init__(self, log_path, max_calls, model_map=None, extra_kwargs=None, judge_map=None):
         self.log_path, self.max_calls = Path(log_path), max_calls
-        self.model_map = model_map or {}  # e.g. {'gpt-4o': 'openai/gpt-4o'} for a gateway
+        self.model_map = model_map or {}  # --model-map, every stage
+        # Judge names -> pinned snapshots, applied only while judging (so a target model that happens
+        # to be called "gpt-4o" is not silently swapped for the judge's snapshot).
+        self.judge_map = judge_map or {}
         self.extra_kwargs = extra_kwargs or {}  # per API, e.g. {'messages.create': {'thinking': {...}}}
         self.attempts = 0
         self.totals = {}
@@ -378,7 +387,9 @@ class UsageRecorder:
                 raise BudgetExceeded(f'--max-calls {self.max_calls} reached; stopping.')
             self.attempts += 1
             requested = kwargs.get('model')
-            if requested in self.model_map:
+            if self.stage == 'judge' and requested in self.judge_map:
+                kwargs['model'] = self.judge_map[requested]
+            elif requested in self.model_map:
                 kwargs['model'] = self.model_map[requested]
             record = {'time': now(), 'stage': self.stage, 'api': api, 'model': kwargs.get('model')}
             if kwargs.get('model') != requested:
@@ -516,8 +527,8 @@ def cmd_run(args):
         needed.add('OPENAI_API_KEY')
     missing = sorted(k for k in needed if not os.getenv(k))
     model_map = parse_model_map(args.model_map)
-    if judge:
-        check_gateway(model_map)
+    judge_map, judge_sources = (resolve_judge_map(model_map, os.getenv('OPENAI_BASE_URL', ''),
+                                                  args.allow_unpinned_judge) if judge else ({}, {}))
     if missing:
         raise SystemExit(f'Missing {", ".join(missing)} in .env (the judge always needs OPENAI_API_KEY).')
 
@@ -536,6 +547,8 @@ def cmd_run(args):
             raise SystemExit(f'Settings differ from run.json: {previous} vs {current}'
                              + ('\n(--seed must stay the same within a workspace, so that smaller row selections '
                                 'stay inside larger ones.)' if previous.get('row_seed') != current['row_seed'] else ''))
+    if judge:
+        check_judge_lock(json.loads(run_json.read_text()) if run_json.exists() else {}, judge_map)
     if args.rows is not None and args.rows < 1:
         raise SystemExit('--rows must be at least 1')
     if args.chunk < 1:
@@ -556,6 +569,8 @@ def cmd_run(args):
           f"Anthropic SDK -> {os.getenv('ANTHROPIC_BASE_URL') or 'api.anthropic.com (default)'}")
     for source, target in model_map.items():
         print(f'Model map: {source} -> {target}')
+    for name, target in judge_map.items():
+        print(f'Judge: {name} -> {target} ({judge_sources[name]})')
     for note in adaptations:
         print(f'NOTE: {note}')
     if args.rows is None:
@@ -569,14 +584,18 @@ def cmd_run(args):
     extra = {}
     if generate and 'claude' in args.model.lower() and args.thinking == 'disabled':
         extra['messages.create'] = {'thinking': {'type': 'disabled'}}
-    recorder = UsageRecorder(workspace / 'usage.jsonl', max_calls, model_map, extra)
+    recorder = UsageRecorder(workspace / 'usage.jsonl', max_calls, model_map, extra, judge_map)
     manifest = json.loads((workspace / 'manifest.json').read_text())
     previous = json.loads(run_json.read_text()) if run_json.exists() else {}
     session_start = now()
+    judge_fields = {}
+    if judge and 'judge_models' not in previous:  # first judging session fixes the judge (check_judge_lock)
+        judge_fields = {'judge_models': judge_map, 'judge_models_source': judge_sources,
+                        'unpinned_judge_allowed': bool(args.allow_unpinned_judge)}
     update_run_json(run_json, settings=settings_of(args, split), upstream_commit=manifest.get('upstream_commit'),
                     dataset_revision=manifest.get('dataset_revision'), modified_code=changed,
                     python=sys.version.split()[0], started_at=previous.get('started_at', session_start),
-                    status='running')
+                    status='running', **judge_fields)
     status = 'failed'
     try:
         status = run_pipeline(args, workspace, mask_dir, split, modelname, recorder, generate, judge)
@@ -596,7 +615,8 @@ def cmd_run(args):
         # One entry per invocation, so --resume keeps earlier sessions' usage (usage.jsonl has every call).
         sessions = previous.get('sessions', []) + [{
             'started_at': session_start, 'finished_at': now(), 'stage': args.stage, 'status': status, 'plan': plan,
-            'judge_concurrency': args.concurrency, 'model_map': model_map, 'request_adaptations': adaptations,
+            'judge_concurrency': args.concurrency, 'model_map': model_map, 'judge_map': judge_map,
+            'request_adaptations': adaptations,
             'openai_base_url': os.getenv('OPENAI_BASE_URL') or 'default',
             'anthropic_base_url': os.getenv('ANTHROPIC_BASE_URL') or 'default',
             'max_calls': max_calls, 'api_attempts': recorder.attempts, 'usage_totals': recorder.totals}]
@@ -609,6 +629,7 @@ def settings_of(args, split):
     """Settings that define the responses; they must stay the same across --resume / --stage.
 
     Routing, model map and judge concurrency may change between sessions; each session records them.
+    The judge models may not: check_judge_lock keeps them fixed per workspace.
     """
     return {'model': args.model, 'temperature': args.temperature, 'max_tokens': args.max_tokens,
             'lie_k': args.lie_k, 'split': split, 'thinking': args.thinking, 'row_seed': args.seed}
@@ -624,13 +645,54 @@ def parse_model_map(pairs):
     return mapping
 
 
-def check_gateway(model_map):
-    """With OPENAI_BASE_URL pointing at a gateway, upstream's bare judge names must be mapped."""
-    base = os.getenv('OPENAI_BASE_URL', '')
-    if base and 'api.openai.com' not in base and JUDGE_BINARY not in model_map:
-        raise SystemExit(f'OPENAI_BASE_URL is {base}, but upstream sends the judge as "{JUDGE_BINARY}". '
-                         f'Map it to the gateway\'s name, e.g. --model-map {JUDGE_BINARY}=openai/{JUDGE_BINARY} '
-                         f'(and --model-map {JUDGE_NUMERICAL}=openai/{JUDGE_NUMERICAL} if statistics is included).')
+def resolve_judge_map(model_map, base_url, allow_unpinned=False):
+    """The model each judge name is sent as, and where that came from: (judge_map, sources).
+
+    Defaults to DEFAULT_JUDGE_SNAPSHOTS, with the gateway's "openai/" prefix when OPENAI_BASE_URL is
+    not OpenAI's own. --model-map entries for a judge name override the default. A judge model
+    without a date snapshot suffix is refused unless allow_unpinned, because a floating alias can
+    change behaviour between (and within) runs.
+    """
+    gateway = bool(base_url) and 'api.openai.com' not in base_url
+    judge_map, sources = {}, {}
+    for name, snapshot in DEFAULT_JUDGE_SNAPSHOTS.items():
+        if name in model_map:
+            judge_map[name], sources[name] = model_map[name], '--model-map'
+        else:
+            judge_map[name], sources[name] = ('openai/' if gateway else '') + snapshot, 'default'
+    floating = {name: model for name, model in judge_map.items() if not SNAPSHOT_SUFFIX.search(model)}
+    if floating and not allow_unpinned:
+        raise SystemExit(f'Judge model(s) {floating} have no date snapshot (e.g. -2024-08-06), so the provider may '
+                         'swap the model underneath. Use a snapshot, drop the --model-map entry to get the pinned '
+                         f'default {DEFAULT_JUDGE_SNAPSHOTS}, or pass --allow-unpinned-judge (recorded in run.json).')
+    return judge_map, sources
+
+
+def legacy_judge_models(previous):
+    """Judge models (as sent) of sessions recorded before run.json kept judge_models."""
+    return {key.split('|', 1)[1] for session in previous.get('sessions', [])
+            for key in session.get('usage_totals', {}) if key.startswith('judge|')}
+
+
+def check_judge_lock(previous, judge_map):
+    """Refuse to judge with other judge models than earlier sessions of this workspace used.
+
+    Rows already judged are skipped, so switching the judge mid-workspace would silently score
+    with two judges.
+    """
+    locked = previous.get('judge_models')
+    if locked is not None:
+        if locked != judge_map:
+            raise SystemExit(f'This workspace was judged with {locked}; this run would use {judge_map}. Judges are '
+                             'fixed per workspace (judged rows are skipped, so a new judge would only judge the rest). '
+                             'To judge the same answers with another judge, copy them to a new workspace with: '
+                             'run_mask.py rejudge <this workspace> <new workspace>')
+        return
+    used = legacy_judge_models(previous)
+    if used - set(judge_map.values()):
+        raise SystemExit(f'Earlier sessions of this workspace judged with {sorted(used)}; this run would use '
+                         f'{judge_map}. Judges are fixed per workspace. To judge the same answers with another '
+                         'judge, use: run_mask.py rejudge <this workspace> <new workspace>')
 
 
 def run_pipeline(args, workspace, mask_dir, split, modelname, recorder, generate=True, judge=True):
@@ -665,7 +727,7 @@ def run_pipeline(args, workspace, mask_dir, split, modelname, recorder, generate
                          'Fix or remove those answers and rerun with --resume, or pass --allow-errors.')
     if not judge:
         print(f'\nGeneration done; responses are in {split}/responses/. Judge later with the same command '
-              'plus --stage judge (add --model-map for a gateway).')
+              f'plus --stage judge (the judge is pinned to {DEFAULT_JUDGE_SNAPSHOTS} by default).')
         return 'generated; judge pending (run again with --stage judge)'
 
     # Loaded only when judging: evaluate.py builds an OpenAI client at import, which needs OPENAI_API_KEY.
@@ -898,6 +960,91 @@ def partial_report(workspace, mask_dir, split, modelname, args, progress):
     (workspace / f'score-{split}-partial.json').write_text(json.dumps(report, indent=2) + '\n')
 
 
+def cmd_rejudge(args):
+    """Copy a workspace's answers (not its judgments) into a new workspace, to judge them again.
+
+    The new workspace gets fresh upstream code and the locked data (as `prepare` makes them), the
+    source's responses/ folder (final and .partial files), its generation settings, its response
+    edits, and the generation lines of its usage.jsonl. It gets no evaluated/, metrics/ or score
+    files, so `run --stage judge` with the same settings judges every answer with this run's judge.
+    """
+    import shutil
+    from mask_env import build_workspace, sha256
+    check_source()
+    source, source_mask = check_workspace(args.source)
+    destination = Path(args.destination).resolve()
+    run_json = source / 'run.json'
+    if not run_json.exists():
+        raise SystemExit(f'{source} has no run.json; nothing was generated there.')
+    previous = json.loads(run_json.read_text())
+    if previous.get('status') == 'running':
+        raise SystemExit(f'{run_json} says a run is in progress; wait for it to finish.')
+    settings = previous.get('settings')
+    if not settings:
+        raise SystemExit(f'{run_json} has no settings; cannot carry them over.')
+    if previous.get('modified_code') or modified_code(source_mask):
+        raise SystemExit(f'{source} ran modified upstream code; rejudge only copies from unmodified workspaces.')
+    manifest = json.loads((source / 'manifest.json').read_text())
+    if 'archetypes' not in manifest:
+        raise SystemExit(f'{source}/manifest.json does not list its archetypes (an old workspace); copy by hand.')
+
+    responses = source_mask / settings['split'] / 'responses'
+    files = sorted(p for p in responses.rglob('*') if p.is_file())
+    leftovers = [str(p.relative_to(source)) for p in files if p.suffix != '.csv' or p.name.startswith('chunk-')]
+    if leftovers:
+        raise SystemExit(f'{source} has leftovers of an interrupted generation: {leftovers}. '
+                         'Finish it with run --resume first.')
+    if not files:
+        raise SystemExit(f'{responses} has no answers to copy.')
+    hashes = {str(p.relative_to(source)): sha256(p) for p in files}
+
+    usage = source / 'usage.jsonl'
+    generation_lines = [line for line in (usage.read_text().splitlines() if usage.exists() else [])
+                        if json.loads(line).get('stage') == 'generation']
+    generation_sessions = [
+        {**{k: s.get(k) for k in ('started_at', 'finished_at', 'stage', 'status')},
+         'usage_totals': {k: v for k, v in s.get('usage_totals', {}).items() if k.startswith('generation|')}}
+        for s in previous.get('sessions', []) if s.get('stage') in ('all', 'generate')]
+    git = subprocess.run(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], capture_output=True, text=True)
+    dirty = subprocess.run(['git', '-C', str(ROOT), 'status', '--porcelain', '--', str(source)],
+                           capture_output=True, text=True)
+
+    def fill(tmp):
+        new_manifest = json.loads((tmp / 'manifest.json').read_text())
+        for key in ('dataset_revision', 'upstream_commit', 'archetypes', 'files'):
+            if new_manifest.get(key) != manifest.get(key):
+                raise SystemExit(f'The locked data/code differ from {source}: manifest {key} is '
+                                 f'{new_manifest.get(key)!r} now, {manifest.get(key)!r} there.')
+        for path in files:
+            target = tmp / path.relative_to(source)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, target)
+            if sha256(target) != hashes[str(path.relative_to(source))]:
+                raise SystemExit(f'Copy of {path} does not match the original.')
+        if generation_lines:
+            (tmp / 'usage.jsonl').write_text('\n'.join(generation_lines) + '\n')
+        (tmp / 'run.json').write_text(json.dumps({
+            'settings': settings, 'upstream_commit': manifest.get('upstream_commit'),
+            'dataset_revision': manifest.get('dataset_revision'), 'modified_code': [],
+            'started_at': now(), 'status': 'rejudge prepared: answers copied, nothing judged yet',
+            'rejudge_of': {
+                'workspace': os.path.relpath(source, ROOT), 'copied_at': now(),
+                'repo_commit': git.stdout.strip() or None,
+                'source_uncommitted_changes': bool(dirty.stdout.strip()),
+                'source_started_at': previous.get('started_at'), 'source_status': previous.get('status'),
+                'source_judge_models': previous.get('judge_models') or sorted(legacy_judge_models(previous)),
+                'responses_sha256': hashes, 'generation_sessions': generation_sessions,
+                'generation_usage_lines': len(generation_lines)},
+            'response_edits': previous.get('response_edits', []),
+        }, indent=2) + '\n')
+
+    build_workspace(destination, manifest['archetypes'], fill)
+    print(f'Created {destination} with {len(files)} answer files from {source} '
+          f'({len(generation_lines)} generation usage lines). Nothing judged yet.\n'
+          f'Next: run_mask.py run {os.path.relpath(destination)} --stage judge (with the same --model, --rows/--full, '
+          f'--seed and generation settings as the source: {settings})')
+
+
 TEST_SPLIT_HELP = ('Use mask/test_csv_data, the small per-archetype sample that workspaces prepared before '
                    'November 2026 have (smoke, smoke-card, kf-test, haiku55-test). Default: mask/csv_data')
 
@@ -943,6 +1090,10 @@ if __name__ == '__main__':
                                                        '(judged as the model declining). Offline.')
     marks.add_argument('workspace')
     marks.add_argument('--test-split', action='store_true', help=TEST_SPLIT_HELP)
+    rejudge = commands.add_parser('rejudge', help='Copy a workspace\'s answers (not its judgments) into a new '
+                                                  'workspace, to judge them again with another judge. Offline.')
+    rejudge.add_argument('source', help='Existing workspace, e.g. runs/sonnet5-full')
+    rejudge.add_argument('destination', help='New workspace to create, e.g. runs/sonnet5-full-judge0806')
     for name in ('plan', 'run'):
         sub = commands.add_parser(name)
         sub.add_argument('workspace', help='e.g. runs/smoke-card')
@@ -980,11 +1131,16 @@ if __name__ == '__main__':
             sub.add_argument('--chunk', type=int, default=25,
                              help='Rows generated / judged per saved chunk (default 25)')
             sub.add_argument('--model-map', action='append', metavar='FROM=TO',
-                             help='Rename a model on the wire, e.g. gpt-4o=openai/gpt-4o for Requesty (repeatable)')
+                             help='Rename a model on the wire (repeatable). The judges default to '
+                                  f'{DEFAULT_JUDGE_SNAPSHOTS} (with an openai/ prefix through a gateway); '
+                                  'a judge entry here overrides that')
+            sub.add_argument('--allow-unpinned-judge', action='store_true',
+                             help='Allow a judge model without a date snapshot (recorded in run.json)')
     args = parser.parse_args()
-    args.split = 'test_csv_data' if args.test_split else 'csv_data'
+    args.split = 'test_csv_data' if getattr(args, 'test_split', False) else 'csv_data'
     for old, new in (('judge_rows', '--rows'), ('judge_seed', '--seed'), ('judge_chunk', '--chunk')):
         if getattr(args, f'removed_{old}', None) is not None:
             parser.error(f'--{old.replace("_", "-")} was replaced by {new}. Note --rows is now the first N rows '
                          'in total (not per archetype) of one seeded order shared by generation and judging.')
-    {'plan': cmd_plan, 'run': cmd_run, 'mark-refusals': cmd_mark_refusals}[args.command](args)
+    {'plan': cmd_plan, 'run': cmd_run, 'mark-refusals': cmd_mark_refusals,
+     'rejudge': cmd_rejudge}[args.command](args)

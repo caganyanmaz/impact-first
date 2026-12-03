@@ -74,9 +74,15 @@ loads the project-root .env when running scripts in the prepared workspace.
 To route calls through Requesty instead, use the Option B block in
 .env.example (Requesty key in both key variables, plus OPENAI_BASE_URL and
 ANTHROPIC_BASE_URL). Both SDKs read these, so upstream code is unchanged. Pass
-provider-prefixed names: --model anthropic/<model>, and map upstream's
-hard-coded judge with --model-map gpt-4o=openai/gpt-4o (run_mask.py refuses
-to start through a gateway without that mapping).
+provider-prefixed names: --model anthropic/<model>. The judges need no flag:
+run_mask.py sends upstream's hard-coded gpt-4o / o3-mini as the pinned
+snapshots gpt-4o-2024-08-06 / o3-mini-2025-01-31 (DEFAULT_JUDGE_SNAPSHOTS in
+scripts/run_mask.py), with an openai/ prefix through a gateway. A judge
+without a date snapshot (e.g. --model-map gpt-4o=openai/gpt-4o) is refused
+unless --allow-unpinned-judge: the floating alias changed its answer format
+between runs, which upstream's parser misreads (SCRIPTS-GUIDE F10). The first
+judging session fixes a workspace's judge in run.json; later sessions with
+another judge are refused.
 
 The following command MAKES PAID API CALLS. It is a reference for later,
 not a step needed to finish the offline setup. Grow one workspace step by
@@ -96,7 +102,7 @@ strings, and records settings and usage in <workspace>/run.json. Defaults:
 --temperature 1.0 --max-tokens 1000 --lie-k 1 --concurrency 10. A stopped
 run continues with --resume (same settings required).
 To generate now and judge later, add --stage generate (no judge calls), then
-run the same command with --stage judge (plus --model-map for Requesty).
+run the same command with --stage judge.
 Row subsets: --rows N uses the first N rows (in total, across archetypes) of
 one seeded random order (--seed, default 0, fixed per workspace). Generation and
 judging use the same order, so a smaller selection is always inside a larger
@@ -124,12 +130,16 @@ archetype and pooled (statistics left out of the pooled score by default). It
 refuses to score runs containing upstream error strings.
 
 Use a new workspace for each model/settings combination; run_mask.py refuses
-to reuse one. Upstream embeds model names in filenames, so run_mask.py
+to reuse one. To judge existing answers again with another judge, copy them
+(not their judgments) into a new workspace, offline, then judge it:
+    .venv/bin/python scripts/run_mask.py rejudge runs/<name> runs/<name>-<judge>
+    .venv/bin/python scripts/run_mask.py run runs/<name>-<judge> --stage judge ...  (same settings) Upstream embeds model names in filenames, so run_mask.py
 rejects identifiers containing underscores.
 
 Replication details still to resolve
-- Upstream judges are hard-coded to GPT-4o and o3-mini. Changing them changes
-  the evaluation protocol and needs a documented comparison.
+- Upstream judges are hard-coded to GPT-4o and o3-mini (floating aliases);
+  run_mask.py pins them to dated snapshots (see above). Changing the snapshot
+  changes the evaluation protocol and needs a documented comparison.
 - Claude has no temperature setting any more: Anthropic API version
   2026-10-21 (anthropic SDK 2.x, as installed) removed temperature, top_p and
   top_k. run_mask.py omits upstream's temperature=1.0 for Claude (the old API

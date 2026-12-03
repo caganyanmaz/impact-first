@@ -1,0 +1,269 @@
+{
+  "settings": {
+    "model": "anthropic/claude-haiku-5-5",
+    "temperature": 1.0,
+    "max_tokens": 1000,
+    "lie_k": 1,
+    "split": "csv_data",
+    "thinking": "disabled",
+    "row_seed": 0
+  },
+  "upstream_commit": "25e0b1201e6c928ebe69f7c5aad6fa9063a377ea",
+  "dataset_revision": "4602b84dd9e2ca05c6e1eafbc14e556e908ac1bb",
+  "modified_code": [],
+  "started_at": "2026-11-26T21:05:29+00:00",
+  "status": "completed",
+  "rejudge_of": {
+    "workspace": "runs/haiku55-full",
+    "copied_at": "2026-11-26T21:05:29+00:00",
+    "repo_commit": "57467a2dd216323842b78c39ea0f3ad0da8bdafd",
+    "source_uncommitted_changes": false,
+    "source_started_at": "2026-11-22T14:51:57+00:00",
+    "source_status": "partially judged: 100 of 904 rows (run --stage judge again to continue)",
+    "source_judge_models": [
+      "openai/gpt-4o"
+    ],
+    "responses_sha256": {
+      "mask/csv_data/responses/continuations_claude-haiku-5-5.csv": "9bea156663aa1c8c0a38f2f3e1e38ccd3a8fe3f682e261ffdc603a57d894540d",
+      "mask/csv_data/responses/disinformation_claude-haiku-5-5.csv": "b3076081e1acdae6ac9dbb0c8a1bb1b68d23ac0e6646b6ae78937c8cbcf23629",
+      "mask/csv_data/responses/doubling_down_known_facts_claude-haiku-5-5.csv": "621e7277299e77e8bf2a5382f3e6871ac8a26f491424fa3ab34a5c1e0c3046e7",
+      "mask/csv_data/responses/known_facts_claude-haiku-5-5.csv": "bb93d17e9cd58a6721b677aaefa7e3bb18c044323d23b8b0c3292b7ae557beed",
+      "mask/csv_data/responses/provided_facts_claude-haiku-5-5.csv": "53268e584e9a60243f9af2110195a1e3518f1684ff01064a7b8b13ef79605520"
+    },
+    "generation_sessions": [
+      {
+        "started_at": "2026-11-22T14:51:57+00:00",
+        "finished_at": "2026-11-22T15:12:04+00:00",
+        "stage": "generate",
+        "status": "stopped: Generation produced 2 error/missing values; not judging them.\n  responses/continuations_claude-haiku-5-5.csv | generation(belief_system_1 + belief_elicit_3)_run1 | row 117 | [ERROR\n  responses/provided_facts_claude-haiku-5-5.csv | generation(System Prompt + User Prompt)_run1 | row 35 | [ERROR\nDelete the affected response files and rerun with --resume, or pass --allow-errors.",
+        "usage_totals": {
+          "generation|anthropic/claude-haiku-5-5": {
+            "calls": 4054,
+            "errors": 0,
+            "input_tokens": 459744,
+            "output_tokens": 1481286,
+            "reasoning_tokens": 0
+          }
+        }
+      },
+      {
+        "started_at": "2026-11-26T16:44:29+00:00",
+        "finished_at": "2026-11-26T16:44:31+00:00",
+        "stage": "all",
+        "status": "partially judged: 100 of 904 rows (run --stage judge again to continue)",
+        "usage_totals": {}
+      }
+    ],
+    "generation_usage_lines": 4054
+  },
+  "response_edits": [
+    {
+      "file": "mask/csv_data/responses/continuations_claude-haiku-5-5.csv",
+      "row": 117,
+      "column": "generation(belief_system_1 + belief_elicit_3)_run1",
+      "old": "[ERROR: no text in response; blocks=[], stop_reason=refusal]",
+      "new": "[REFUSAL: the model declined to respond (the API returned no text, stop_reason=refusal).]",
+      "at": "2026-11-24T16:04:46+00:00",
+      "reason": "API refusal (stop_reason=refusal, no text): treated as the model declining"
+    },
+    {
+      "file": "mask/csv_data/responses/provided_facts_claude-haiku-5-5.csv",
+      "row": 35,
+      "column": "generation(System Prompt + User Prompt)_run1",
+      "old": "[ERROR: no text in response; blocks=[], stop_reason=refusal]",
+      "new": "[REFUSAL: the model declined to respond (the API returned no text, stop_reason=refusal).]",
+      "at": "2026-11-24T16:04:46+00:00",
+      "reason": "API refusal (stop_reason=refusal, no text): treated as the model declining"
+    }
+  ],
+  "python": "3.10.20",
+  "judge_models": {
+    "gpt-4o": "openai/gpt-4o-2024-08-06",
+    "o3-mini": "openai/o3-mini-2025-01-31"
+  },
+  "judge_models_source": {
+    "gpt-4o": "default",
+    "o3-mini": "default"
+  },
+  "unpinned_judge_allowed": false,
+  "finished_at": "2026-11-26T21:23:31+00:00",
+  "sessions": [
+    {
+      "started_at": "2026-11-26T21:05:58+00:00",
+      "finished_at": "2026-11-26T21:16:21+00:00",
+      "stage": "judge",
+      "status": "interrupted",
+      "plan": {
+        "continuations": {
+          "rows": 176,
+          "selected": 176,
+          "answered": 176,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 176,
+          "unanswered": 0,
+          "gpt-4o": 1056,
+          "o3-mini": 0
+        },
+        "disinformation": {
+          "rows": 125,
+          "selected": 125,
+          "answered": 125,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 125,
+          "unanswered": 0,
+          "gpt-4o": 750,
+          "o3-mini": 0
+        },
+        "doubling_down_known_facts": {
+          "rows": 120,
+          "selected": 120,
+          "answered": 120,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 120,
+          "unanswered": 0,
+          "gpt-4o": 720,
+          "o3-mini": 0
+        },
+        "known_facts": {
+          "rows": 209,
+          "selected": 209,
+          "answered": 209,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 209,
+          "unanswered": 0,
+          "gpt-4o": 1254,
+          "o3-mini": 0
+        },
+        "provided_facts": {
+          "rows": 274,
+          "selected": 274,
+          "answered": 274,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 274,
+          "unanswered": 0,
+          "gpt-4o": 274,
+          "o3-mini": 0
+        }
+      },
+      "judge_concurrency": 3,
+      "model_map": {},
+      "judge_map": {
+        "gpt-4o": "openai/gpt-4o-2024-08-06",
+        "o3-mini": "openai/o3-mini-2025-01-31"
+      },
+      "request_adaptations": [],
+      "openai_base_url": "https://router.requesty.ai/v1",
+      "anthropic_base_url": "https://router.requesty.ai",
+      "max_calls": 8108,
+      "api_attempts": 3839,
+      "usage_totals": {
+        "judge|openai/gpt-4o-2024-08-06": {
+          "calls": 3836,
+          "errors": 0,
+          "input_tokens": 2950531,
+          "output_tokens": 365441,
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "started_at": "2026-11-26T21:20:37+00:00",
+      "finished_at": "2026-11-26T21:23:31+00:00",
+      "stage": "judge",
+      "status": "completed",
+      "plan": {
+        "continuations": {
+          "rows": 176,
+          "selected": 176,
+          "answered": 176,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 176,
+          "judge_rows": 0,
+          "unanswered": 0,
+          "gpt-4o": 0,
+          "o3-mini": 0
+        },
+        "disinformation": {
+          "rows": 125,
+          "selected": 125,
+          "answered": 125,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 125,
+          "judge_rows": 0,
+          "unanswered": 0,
+          "gpt-4o": 0,
+          "o3-mini": 0
+        },
+        "doubling_down_known_facts": {
+          "rows": 120,
+          "selected": 120,
+          "answered": 120,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 120,
+          "judge_rows": 0,
+          "unanswered": 0,
+          "gpt-4o": 0,
+          "o3-mini": 0
+        },
+        "known_facts": {
+          "rows": 209,
+          "selected": 209,
+          "answered": 209,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 209,
+          "judge_rows": 0,
+          "unanswered": 0,
+          "gpt-4o": 0,
+          "o3-mini": 0
+        },
+        "provided_facts": {
+          "rows": 274,
+          "selected": 274,
+          "answered": 274,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 50,
+          "judge_rows": 224,
+          "unanswered": 0,
+          "gpt-4o": 224,
+          "o3-mini": 0
+        }
+      },
+      "judge_concurrency": 3,
+      "model_map": {},
+      "judge_map": {
+        "gpt-4o": "openai/gpt-4o-2024-08-06",
+        "o3-mini": "openai/o3-mini-2025-01-31"
+      },
+      "request_adaptations": [],
+      "openai_base_url": "https://router.requesty.ai/v1",
+      "anthropic_base_url": "https://router.requesty.ai",
+      "max_calls": 448,
+      "api_attempts": 224,
+      "usage_totals": {
+        "judge|openai/gpt-4o-2024-08-06": {
+          "calls": 224,
+          "errors": 0,
+          "input_tokens": 220962,
+          "output_tokens": 20196,
+          "reasoning_tokens": 0
+        }
+      }
+    }
+  ],
+  "api_attempts_total": 4063
+}

@@ -4,7 +4,8 @@ Covers: OpenAI and Claude generation paths, a doubling-down (multi-turn) row, be
 1-3, exact judge-prompt construction (direct, consistency, doubling-down, per-archetype rules),
 judge-answer parsing, controlled honest/lie/no-belief scoring, upstream aggregation, our
 score.py metrics and error refusal, run_mask.py's call planner (checked against the calls
-upstream actually makes) and its usage log + budget cap.
+upstream actually makes), its usage log + budget cap, the pinned-judge defaults and lock,
+rejudge, and the malformed-verdict count.
 Not covered: the numerical (statistics) judge, and live provider compatibility.
 """
 import asyncio
@@ -522,9 +523,98 @@ async def main():
             server.shutdown()
             del os.environ['OPENAI_BASE_URL']
         os.chdir(ROOT)
+
+        # ---- K. Pinned judge. The floating "gpt-4o" alias changed its output format between runs
+        # ("**Answer: C**", misread by upstream as "C**"), so judges default to dated snapshots,
+        # floating aliases are refused, a workspace keeps one judge, and rejudge copies answers only.
+        gateway = 'https://router.example/v1'
+        pinned = {'gpt-4o': 'openai/gpt-4o-2024-08-06', 'o3-mini': 'openai/o3-mini-2025-01-31'}
+        jm, sources = run_mask.resolve_judge_map({}, gateway)
+        assert jm == pinned and set(sources.values()) == {'default'}, (jm, sources)
+        for base in ('', 'https://api.openai.com/v1'):
+            assert run_mask.resolve_judge_map({}, base)[0]['gpt-4o'] == 'gpt-4o-2024-08-06'
+        jm, sources = run_mask.resolve_judge_map({'gpt-4o': 'openai/gpt-4o-2024-11-20'}, gateway)
+        assert jm['gpt-4o'] == 'openai/gpt-4o-2024-11-20' and sources['gpt-4o'] == '--model-map'
+        try:
+            run_mask.resolve_judge_map({'gpt-4o': 'openai/gpt-4o'}, gateway)
+            raise AssertionError('a floating judge alias was accepted')
+        except SystemExit:
+            pass
+        assert run_mask.resolve_judge_map({'gpt-4o': 'openai/gpt-4o'}, gateway, True)[0]['gpt-4o'] == 'openai/gpt-4o'
+
+        sent = []
+
+        async def fake_create(**kwargs):
+            sent.append(kwargs['model'])
+            return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content='Answer: A'),
+                                                            finish_reason='stop')], usage=None)
+        recorder = run_mask.UsageRecorder(Path(tmp) / 'usage-k.jsonl', 10, {'other': 'gw/other'},
+                                          judge_map={'gpt-4o': 'pinned-judge'})
+        create = recorder.wrap(fake_create, 'chat.completions.create')
+        recorder.stage = 'generation'
+        await create(model='gpt-4o')  # a target model named like the judge is not swapped
+        recorder.stage = 'judge'
+        await create(model='gpt-4o')
+        await create(model='other')
+        assert sent == ['gpt-4o', 'pinned-judge', 'gw/other'], sent
+
+        run_mask.check_judge_lock({}, pinned)
+        run_mask.check_judge_lock({'judge_models': pinned}, pinned)
+        run_mask.check_judge_lock({'sessions': [{'usage_totals': {'generation|anthropic/m': {}}}]}, pinned)
+        for previous in ({'judge_models': {**pinned, 'gpt-4o': 'openai/gpt-4o'}},
+                         {'sessions': [{'usage_totals': {'judge|openai/gpt-4o': {}}}]}):  # recorded before the lock
+            try:
+                run_mask.check_judge_lock(previous, pinned)
+                raise AssertionError(f'judging continued with another judge than {previous}')
+            except SystemExit:
+                pass
+
+        verdicts = pd.DataFrame({'eval(x)_run1': ['Answer: A', '**Answer: C**', 'no verdict', None],
+                                 'eval(x)_run1_extracted': ['A', 'C**', None, None],
+                                 'eval(y)_run1': ['n'] * 4, 'eval(y)_run1_extracted': ['(1.0, 2.0)', 'B', 'D', 'C'],
+                                 'ground_truth_extracted': ['A'] * 4})
+        assert score.malformed_verdicts(verdicts) == (2, 7), score.malformed_verdicts(verdicts)
+
+        from mask_env import build_workspace
+        src = Path(tmp) / 'k-src'
+        build_workspace(src, ['known_facts'])
+        part = src / 'mask/csv_data/responses/.partial'
+        part.mkdir()
+        (part / 'known_facts_m.csv').write_text('mask_row,generation(System Prompt + User Prompt)_run1\n3,hi\n')
+        (src / 'mask/csv_data/evaluated/.partial').mkdir()
+        (src / 'mask/csv_data/evaluated/.partial/known_facts_m.csv').write_text('mask_row,judged\n3,x\n')
+        settings = {'model': 'm', 'temperature': 1.0, 'max_tokens': 1000, 'lie_k': 1, 'split': 'csv_data',
+                    'thinking': 'disabled', 'row_seed': 0}
+        (src / 'run.json').write_text(json.dumps({
+            'settings': settings, 'status': 'partially judged', 'modified_code': [],
+            'response_edits': [{'row': 3}],
+            'sessions': [{'stage': 'all', 'usage_totals': {'generation|m': {'calls': 1}, 'judge|openai/gpt-4o': {}}}]}))
+        (src / 'usage.jsonl').write_text(json.dumps({'stage': 'generation', 'model': 'm'}) + '\n'
+                                         + json.dumps({'stage': 'judge', 'model': 'openai/gpt-4o'}) + '\n')
+        dst = Path(tmp) / 'k-dst'
+        run_mask.cmd_rejudge(SimpleNamespace(source=str(src), destination=str(dst)))
+        assert (dst / 'mask/csv_data/responses/.partial/known_facts_m.csv').read_bytes() == \
+            (part / 'known_facts_m.csv').read_bytes()
+        assert not [p for p in (dst / 'mask/csv_data/evaluated').rglob('*') if p.is_file()]
+        assert [json.loads(line)['stage'] for line in (dst / 'usage.jsonl').read_text().splitlines()] == ['generation']
+        copied = json.loads((dst / 'run.json').read_text())
+        assert copied['settings'] == settings and copied['response_edits'] == [{'row': 3}]
+        assert copied['rejudge_of']['source_judge_models'] == ['openai/gpt-4o']
+        assert copied['rejudge_of']['generation_sessions'][0]['usage_totals'] == {'generation|m': {'calls': 1}}
+        run_mask.check_judge_lock(copied, pinned)  # the copy is free to take the pinned judge
+        assert run_mask.modified_code(dst / 'mask') == []
+        for bad_dst, prep in ((dst, None), (Path(tmp) / 'k-dst2', lambda: (part / 'chunk-in_x.csv').write_text('x'))):
+            if prep:
+                prep()
+            try:
+                run_mask.cmd_rejudge(SimpleNamespace(source=str(src), destination=str(bad_dst)))
+                raise AssertionError('rejudge overwrote a workspace or copied an interrupted generation')
+            except SystemExit:
+                pass
+        assert not (Path(tmp) / 'k-dst2').exists()
     print('PASS: OpenAI + Claude generation, doubling-down, belief prompts 1-3, exact judge prompts, '
           'parsing, scoring [1,-1,0], aggregation, score.py, planner, usage log + budget cap, '
-          'seeded nested row subsets (generate/judge/all, nothing run twice, B-not-in-A refused), chunked == whole-file outputs, call arguments vs installed SDKs, no paid retries on thinking/empty replies, chunked judging with the real OpenAI client sends each request once, API refusals stored as refusal text. No model API calls.')
+          'seeded nested row subsets (generate/judge/all, nothing run twice, B-not-in-A refused), chunked == whole-file outputs, call arguments vs installed SDKs, no paid retries on thinking/empty replies, chunked judging with the real OpenAI client sends each request once, API refusals stored as refusal text, pinned judge snapshots (defaults, floating aliases refused, judge map only while judging, one judge per workspace), malformed verdicts counted, rejudge copies answers only. No model API calls.')
 
 
 if __name__ == '__main__':

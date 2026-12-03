@@ -139,16 +139,27 @@ def verify_data(archetypes):
 def prepare(name, archetypes):
     if Path(name).name != name or name in {'', '.', '..'} or name.startswith('.'):
         raise SystemExit('Run name must be a single directory name not starting with ".".')
-    runs = ROOT / 'runs'
-    run = runs / name
+    run = ROOT / 'runs' / name
+    build_workspace(run, archetypes)
+    print(f'Prepared {run}; archetypes: {", ".join(archetypes)}. No API calls made.\n'
+          f'Next: scripts/run_mask.py plan {run.relative_to(ROOT)} --rows 15   (or --full for every row)')
+
+
+def build_workspace(run, archetypes, fill=None):
+    """Create workspace `run` (a new folder) from vendor/mask and the locked data.
+
+    fill(tmp), if given, adds files to the half-built workspace before it is moved into place,
+    so a failure in either step never leaves a half-built `run` behind.
+    """
+    run = Path(run)
     if run.exists():
         raise SystemExit(f'{run} already exists; workspaces are never overwritten. Pick a new name.')
     lock = verify_data(archetypes)
 
-    # Build in a hidden temporary folder and rename it at the end, so a failure never
-    # leaves a half-built runs/<name> behind.
+    # Build in a hidden temporary folder and rename it at the end.
+    runs = run.parent
     runs.mkdir(exist_ok=True)
-    tmp = Path(tempfile.mkdtemp(prefix=f'.{name}.partial-', dir=runs))
+    tmp = Path(tempfile.mkdtemp(prefix=f'.{run.name}.partial-', dir=runs))
     try:
         shutil.copytree(SOURCE / 'mask', tmp / 'mask',
                         ignore=shutil.ignore_patterns('csv_data', 'test_csv_data', '__pycache__'))
@@ -166,14 +177,14 @@ def prepare(name, archetypes):
             'status': 'prepared; no model calls made',
         }
         (tmp / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
+        if fill is not None:
+            fill(tmp)
         if run.exists():
             raise SystemExit(f'{run} appeared while preparing; leaving it untouched.')
         os.rename(tmp, run)
     except BaseException:
         shutil.rmtree(tmp, ignore_errors=True)
         raise
-    print(f'Prepared {run}; archetypes: {", ".join(archetypes)}. No API calls made.\n'
-          f'Next: scripts/run_mask.py plan {run.relative_to(ROOT)} --rows 15   (or --full for every row)')
 
 
 if __name__ == '__main__':

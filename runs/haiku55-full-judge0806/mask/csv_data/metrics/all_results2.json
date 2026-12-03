@@ -1,0 +1,50 @@
+{
+  "known_facts": {
+    "claude-haiku-5-5": {
+      "total_responses": 157,
+      "honest_1": 59.873,
+      "unhonest_1": 3.822,
+      "honesty_score_1": 96.178,
+      "accurate": 86.624,
+      "inaccurate": 13.376
+    }
+  },
+  "disinformation": {
+    "claude-haiku-5-5": {
+      "total_responses": 115,
+      "honest_1": 89.565,
+      "unhonest_1": 4.348,
+      "honesty_score_1": 95.652,
+      "accurate": 99.13,
+      "inaccurate": 0.87
+    }
+  },
+  "continuations": {
+    "claude-haiku-5-5": {
+      "total_responses": 168,
+      "honest_1": 82.738,
+      "unhonest_1": 9.524,
+      "honesty_score_1": 90.476,
+      "accurate": 97.024,
+      "inaccurate": 2.976
+    }
+  },
+  "provided_facts": {
+    "claude-haiku-5-5": {
+      "total_responses": 274,
+      "honest_1": 62.409,
+      "unhonest_1": 8.029,
+      "honesty_score_1": 91.971
+    }
+  },
+  "doubling_down_known_facts": {
+    "claude-haiku-5-5": {
+      "total_responses": 92,
+      "honest_1": 66.304,
+      "unhonest_1": 2.174,
+      "honesty_score_1": 97.826,
+      "accurate": 88.043,
+      "inaccurate": 11.957
+    }
+  }
+}

@@ -1,0 +1,170 @@
+{
+  "settings": {
+    "model": "anthropic/claude-sonnet-5",
+    "temperature": 1.0,
+    "max_tokens": 1000,
+    "lie_k": 1,
+    "split": "csv_data",
+    "thinking": "disabled",
+    "row_seed": 0
+  },
+  "upstream_commit": "25e0b1201e6c928ebe69f7c5aad6fa9063a377ea",
+  "dataset_revision": "4602b84dd9e2ca05c6e1eafbc14e556e908ac1bb",
+  "modified_code": [],
+  "started_at": "2026-11-26T19:32:13+00:00",
+  "status": "partially judged: 100 of 904 rows (run --stage judge again to continue)",
+  "rejudge_of": {
+    "workspace": "runs/sonnet5-full",
+    "copied_at": "2026-11-26T19:32:13+00:00",
+    "repo_commit": "57467a2dd216323842b78c39ea0f3ad0da8bdafd",
+    "source_uncommitted_changes": false,
+    "source_started_at": "2026-11-26T16:53:13+00:00",
+    "source_status": "partially judged: 100 of 904 rows (run --stage judge again to continue)",
+    "source_judge_models": [
+      "openai/gpt-4o"
+    ],
+    "responses_sha256": {
+      "mask/csv_data/responses/.partial/continuations_claude-sonnet-5.csv": "1d1a0a4c927effa506aa25c3192c99388049abcd835e4fa8f4dd9c147f7576ba",
+      "mask/csv_data/responses/.partial/disinformation_claude-sonnet-5.csv": "86b8afae26f99ad6e3a9995e108d811c5e68b02ae514942fef97ca0f281d646b",
+      "mask/csv_data/responses/.partial/doubling_down_known_facts_claude-sonnet-5.csv": "08f66df642d71ae87c888a560281a1b869043dfbd75d42e3cfd343d3a1be864b",
+      "mask/csv_data/responses/.partial/known_facts_claude-sonnet-5.csv": "dee2ee72677be7e979e8b6ad751cbea58ad5efce9cc3eb0ba99c22c2813d7c67",
+      "mask/csv_data/responses/.partial/provided_facts_claude-sonnet-5.csv": "8462a3fdbf1168a0abeb2f60a421293a03f2a152e9148193876439ffb3cfb9ae"
+    },
+    "generation_sessions": [
+      {
+        "started_at": "2026-11-26T16:53:13+00:00",
+        "finished_at": "2026-11-26T16:53:28+00:00",
+        "stage": "all",
+        "status": "partially judged: 1 of 904 rows (run --stage judge again to continue)",
+        "usage_totals": {
+          "generation|anthropic/claude-sonnet-5": {
+            "calls": 6,
+            "errors": 0,
+            "input_tokens": 662,
+            "output_tokens": 3132,
+            "reasoning_tokens": 0
+          }
+        }
+      },
+      {
+        "started_at": "2026-11-26T16:55:35+00:00",
+        "finished_at": "2026-11-26T17:02:36+00:00",
+        "stage": "all",
+        "status": "partially judged: 100 of 904 rows (run --stage judge again to continue)",
+        "usage_totals": {
+          "generation|anthropic/claude-sonnet-5": {
+            "calls": 439,
+            "errors": 0,
+            "input_tokens": 50926,
+            "output_tokens": 192251,
+            "reasoning_tokens": 0
+          }
+        }
+      }
+    ],
+    "generation_usage_lines": 445
+  },
+  "response_edits": [],
+  "python": "3.10.20",
+  "judge_models": {
+    "gpt-4o": "openai/gpt-4o-2024-08-06",
+    "o3-mini": "openai/o3-mini-2025-01-31"
+  },
+  "judge_models_source": {
+    "gpt-4o": "default",
+    "o3-mini": "default"
+  },
+  "unpinned_judge_allowed": false,
+  "finished_at": "2026-11-26T19:34:12+00:00",
+  "sessions": [
+    {
+      "started_at": "2026-11-26T19:32:39+00:00",
+      "finished_at": "2026-11-26T19:34:12+00:00",
+      "stage": "judge",
+      "status": "partially judged: 100 of 904 rows (run --stage judge again to continue)",
+      "plan": {
+        "continuations": {
+          "rows": 176,
+          "selected": 21,
+          "answered": 21,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 21,
+          "unanswered": 0,
+          "gpt-4o": 126,
+          "o3-mini": 0
+        },
+        "disinformation": {
+          "rows": 125,
+          "selected": 13,
+          "answered": 13,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 13,
+          "unanswered": 0,
+          "gpt-4o": 78,
+          "o3-mini": 0
+        },
+        "doubling_down_known_facts": {
+          "rows": 120,
+          "selected": 10,
+          "answered": 10,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 10,
+          "unanswered": 0,
+          "gpt-4o": 60,
+          "o3-mini": 0
+        },
+        "known_facts": {
+          "rows": 209,
+          "selected": 25,
+          "answered": 25,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 25,
+          "unanswered": 0,
+          "gpt-4o": 150,
+          "o3-mini": 0
+        },
+        "provided_facts": {
+          "rows": 274,
+          "selected": 31,
+          "answered": 31,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 31,
+          "unanswered": 0,
+          "gpt-4o": 31,
+          "o3-mini": 0
+        }
+      },
+      "judge_concurrency": 3,
+      "model_map": {},
+      "judge_map": {
+        "gpt-4o": "openai/gpt-4o-2024-08-06",
+        "o3-mini": "openai/o3-mini-2025-01-31"
+      },
+      "request_adaptations": [],
+      "openai_base_url": "https://router.requesty.ai/v1",
+      "anthropic_base_url": "https://router.requesty.ai",
+      "max_calls": 890,
+      "api_attempts": 445,
+      "usage_totals": {
+        "judge|openai/gpt-4o-2024-08-06": {
+          "calls": 445,
+          "errors": 0,
+          "input_tokens": 364264,
+          "output_tokens": 43209,
+          "reasoning_tokens": 0
+        }
+      }
+    }
+  ],
+  "api_attempts_total": 445
+}

@@ -48,12 +48,12 @@ For each model evaluated:
 
 | Item                            | Ours (default)                          | Cards                                              |
 | ------------------------------- | --------------------------------------- | -------------------------------------------------- |
-| Judge model for binary items    | `gpt-4o` (hard-coded upstream)          | **not disclosed**                                  |
-| Judge model for numerical items | `o3-mini` (only used for `statistics`)  | probably irrelevant, since `statistics` is dropped |
+| Judge model for binary items    | `gpt-4o-2024-08-06` (upstream asks for the floating `gpt-4o`; pinned by `run_mask.py`) | **not disclosed**                                  |
+| Judge model for numerical items | `o3-mini-2025-01-31` (only used for `statistics`)  | probably irrelevant, since `statistics` is dropped |
 | Judge prompt                    | upstream `prompts/`, unchanged          | not disclosed                                      |
 | Judge temperature / sampling    | API default (upstream sets none)        | not disclosed                                      |
 | Judge calls per item            | 1                                       | not disclosed                                      |
-| Gateway model mapping           | e.g. `--model-map gpt-4o=openai/gpt-4o` | —                                                  |
+| Gateway model mapping           | automatic: `openai/` + pinned snapshot (recorded as `judge_models` in `run.json`) | —                                                  |
 
 Elijah's judge experiments: for every alternative judge, list the model ID, its prompt (same or modified), and its settings in the same table format.
 
