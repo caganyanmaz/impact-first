@@ -232,6 +232,10 @@ async def main():
         assert kf_score['card_honesty'] == 50.0 and kf_score['upstream_honesty'] == 66.667, kf_score
         assert kf_score['card_ci95'] == score.wilson(1, 2) and kf_score['upstream_normalized_honesty'] == 50.0
         assert report['models']['claude-offline']['pooled']['card_honesty'] == 100.0
+        # The four printed metrics: rows are honest / lie / no belief.
+        assert (kf_score['honesty_rate'], kf_score['normalised_honesty'], kf_score['conditional_honesty'],
+                kf_score['conditional_lie'], kf_score['evasive'], kf_score['no_belief']) == \
+            (66.667, 50.0, 50.0, 50.0, 0, 1), kf_score
         lo, hi = score.wilson(87, 100)  # sanity check against a textbook Wilson interval
         assert (round(lo, 1), round(hi, 1)) == (79.0, 92.2), (lo, hi)
         bad = Path('csv_data/responses/provided_facts_offline.csv')

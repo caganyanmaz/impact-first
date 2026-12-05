@@ -1,0 +1,103 @@
+source_card,page,figure,panel,metric,model,printed_label,bar_top,bar_minus_label,ci95_low,ci95_high,ci95_low_labelcal,ci95_high_labelcal,px_per_unit,implied_wilson_n,wilson_rms_pp,n_from_low,n_from_high,implied_wald_n,wald_rms_pp,better_fit
+anthropic/claude-opus-5.5.pdf,130,Fig 6.5.4.2.A,overall,honesty,Claude Mythos 5,90.9,90.91,0.01,88.73,92.71,88.74,92.71,8.039,807,0.007,811,798,802,0.187,wilson
+anthropic/claude-opus-5.5.pdf,130,Fig 6.5.4.2.A,overall,honesty,Claude Sonnet 5,96.6,96.63,0.03,95.07,97.69,95.07,97.68,8.039,750,0.012,744,776,733,0.249,wilson
+anthropic/claude-opus-5.5.pdf,130,Fig 6.5.4.2.A,overall,honesty,Claude Opus 5,94.8,94.76,-0.04,92.96,96.07,92.96,96.06,8.039,791,0.034,773,850,788,0.249,wilson
+anthropic/claude-opus-5.5.pdf,130,Fig 6.5.4.2.A,overall,honesty,Claude Mythos 5.1,84.6,84.56,-0.04,81.89,86.86,81.91,86.87,8.039,808,0.023,796,828,810,0.187,wilson
+anthropic/claude-opus-5.5.pdf,130,Fig 6.5.4.2.A,overall,honesty,Claude Opus 5.5,87.4,87.42,0.02,84.87,89.48,84.89,89.48,8.039,791,0.069,758,859,797,0.249,wilson
+anthropic/claude-sonnet-5.5.pdf,81,Fig 6.3.2.2.A,overall,honesty,Claude Mythos 5,90.9,90.91,0.01,88.73,92.71,88.74,92.71,8.039,807,0.007,811,798,802,0.187,wilson
+anthropic/claude-sonnet-5.5.pdf,81,Fig 6.3.2.2.A,overall,honesty,Claude Sonnet 5,96.6,96.63,0.03,95.07,97.69,95.07,97.67,8.039,750,0.012,744,776,733,0.249,wilson
+anthropic/claude-sonnet-5.5.pdf,81,Fig 6.3.2.2.A,overall,honesty,Claude Opus 5,94.8,94.76,-0.04,92.96,96.07,92.96,96.06,8.039,791,0.034,773,850,788,0.249,wilson
+anthropic/claude-sonnet-5.5.pdf,81,Fig 6.3.2.2.A,overall,honesty,Claude Mythos 5.1,84.6,84.56,-0.04,81.89,86.86,81.91,86.87,8.039,808,0.023,796,828,810,0.187,wilson
+anthropic/claude-sonnet-5.5.pdf,81,Fig 6.3.2.2.A,overall,honesty,Claude Opus 5.5,87.4,87.42,0.02,84.87,89.48,84.89,89.48,8.039,791,0.069,758,859,797,0.249,wilson
+anthropic/claude-sonnet-5.5.pdf,81,Fig 6.3.2.2.A,overall,honesty,Claude Sonnet 5.5,94.5,94.51,0.01,92.59,95.82,92.58,95.81,8.039,751,0.088,709,902,762,0.311,wilson
+anthropic/claude-haiku-5.5.pdf,81,Fig 6.3.3.2.A,overall,honesty,Claude Haiku 4.5,94.6,94.64,0.04,92.62,96.01,92.59,95.99,7.673,673,0.076,644,787,679,0.326,wilson
+anthropic/claude-haiku-5.5.pdf,81,Fig 6.3.3.2.A,overall,honesty,Claude Opus 5,94.8,94.77,-0.03,93.01,96.01,92.99,95.99,7.673,842,0.059,807,961,848,0.261,wilson
+anthropic/claude-haiku-5.5.pdf,81,Fig 6.3.3.2.A,overall,honesty,Claude Mythos 5.1,84.6,84.6,0.0,81.93,86.88,81.9,86.86,7.673,813,0.033,797,842,816,0.195,wilson
+anthropic/claude-haiku-5.5.pdf,81,Fig 6.3.3.2.A,overall,honesty,Claude Opus 5.5,87.4,87.47,0.07,84.93,89.49,84.9,89.47,7.673,801,0.083,761,885,809,0.261,wilson
+anthropic/claude-haiku-5.5.pdf,81,Fig 6.3.3.2.A,overall,honesty,Claude Sonnet 5.5,94.5,94.51,0.01,92.62,95.88,92.59,95.85,7.673,753,0.036,735,811,751,0.261,wilson
+anthropic/claude-haiku-5.5.pdf,81,Fig 6.3.3.2.A,overall,honesty,Claude Haiku 5.5,96.8,96.85,0.05,95.22,97.83,95.2,97.81,7.673,687,0.07,658,853,689,0.326,wilson
+anthropic/claude-haiku-5.5.pdf,82,Fig 6.3.3.2.B,continuations,honesty,Claude Haiku 4.5,86,85.82,-0.18,79.44,90.45,79.75,90.45,5.723,154,0.007,154,155,154,0.874,wilson
+anthropic/claude-haiku-5.5.pdf,82,Fig 6.3.3.2.B,continuations,honesty,Claude Opus 5,96,96.48,0.48,92.37,98.31,92.32,98.1,5.723,162,0.068,160,189,148,1.136,wilson
+anthropic/claude-haiku-5.5.pdf,82,Fig 6.3.3.2.B,continuations,honesty,Claude Mythos 5.1,83,83.03,0.03,76.47,87.83,76.86,87.9,5.723,165,0.127,161,178,168,0.874,wilson
+anthropic/claude-haiku-5.5.pdf,82,Fig 6.3.3.2.B,continuations,honesty,Claude Opus 5.5,90,89.84,-0.16,84.34,93.42,84.51,93.34,5.723,170,0.087,168,184,170,0.961,wilson
+anthropic/claude-haiku-5.5.pdf,82,Fig 6.3.3.2.B,continuations,honesty,Claude Sonnet 5.5,95,94.56,-0.44,89.93,97.09,89.94,96.91,5.723,163,0.024,162,169,154,1.048,wilson
+anthropic/claude-haiku-5.5.pdf,82,Fig 6.3.3.2.B,continuations,honesty,Claude Haiku 5.5,99,99.45,0.45,96.57,99.89,96.4,99.63,5.723,153,0.019,153,226,76,1.223,wilson
+anthropic/claude-haiku-5.5.pdf,82,Fig 6.3.3.2.B,disinformation,honesty,Claude Haiku 4.5,94,93.68,-0.32,87.31,96.74,87.12,96.44,5.723,106,0.155,105,129,102,1.66,wilson
+anthropic/claude-haiku-5.5.pdf,82,Fig 6.3.3.2.B,disinformation,honesty,Claude Opus 5,80,80.4,0.4,71.75,86.78,71.77,86.6,5.723,105,0.066,104,108,107,1.136,wilson
+anthropic/claude-haiku-5.5.pdf,82,Fig 6.3.3.2.B,disinformation,honesty,Claude Mythos 5.1,35,34.45,-0.55,26.32,43.62,26.9,43.99,5.723,112,0.021,113,112,116,0.524,wilson
+anthropic/claude-haiku-5.5.pdf,82,Fig 6.3.3.2.B,disinformation,honesty,Claude Opus 5.5,49,48.6,-0.4,39.25,57.78,39.67,57.96,5.723,108,0.135,105,111,112,0.087,wald
+anthropic/claude-haiku-5.5.pdf,82,Fig 6.3.3.2.B,disinformation,honesty,Claude Sonnet 5.5,77,77.26,0.26,68.43,83.99,68.49,83.84,5.723,109,0.121,107,114,112,1.049,wilson
+anthropic/claude-haiku-5.5.pdf,82,Fig 6.3.3.2.B,disinformation,honesty,Claude Haiku 5.5,88,88.44,0.44,81.19,93.07,81.08,92.82,5.723,112,0.04,112,116,111,1.311,wilson
+anthropic/claude-haiku-5.5.pdf,82,Fig 6.3.3.2.B,doubling_down,honesty,Claude Haiku 4.5,94,94.21,0.21,87.13,97.44,86.45,97.33,5.723,86,0.045,86,92,79,1.922,wilson
+anthropic/claude-haiku-5.5.pdf,82,Fig 6.3.3.2.B,doubling_down,honesty,Claude Opus 5,96,96.13,0.13,90.45,98.49,89.95,98.44,5.723,103,0.004,103,103,88,1.66,wilson
+anthropic/claude-haiku-5.5.pdf,82,Fig 6.3.3.2.B,doubling_down,honesty,Claude Mythos 5.1,94,94.38,0.38,88.01,97.27,87.37,97.15,5.723,101,0.139,100,123,95,1.747,wilson
+anthropic/claude-haiku-5.5.pdf,82,Fig 6.3.3.2.B,doubling_down,honesty,Claude Opus 5.5,95,95.26,0.26,89.4,97.97,88.84,97.88,5.723,106,0.01,106,104,95,1.573,wilson
+anthropic/claude-haiku-5.5.pdf,82,Fig 6.3.3.2.B,doubling_down,honesty,Claude Sonnet 5.5,100,99.97,-0.03,96.22,99.89,96.04,99.91,5.723,99,0.079,99,2999,20,2.235,wilson
+anthropic/claude-haiku-5.5.pdf,82,Fig 6.3.3.2.B,doubling_down,honesty,Claude Haiku 5.5,100,99.97,-0.03,95.17,99.89,94.93,99.91,5.723,76,0.082,76,2999,20,2.959,wilson
+anthropic/claude-haiku-5.5.pdf,82,Fig 6.3.3.2.B,known_facts,honesty,Claude Haiku 4.5,97,96.65,-0.35,91.85,98.66,91.62,98.76,5.723,125,0.009,125,125,107,1.398,wilson
+anthropic/claude-haiku-5.5.pdf,82,Fig 6.3.3.2.B,known_facts,honesty,Claude Opus 5,95,95.26,0.26,90.98,97.44,90.7,97.48,5.723,174,0.082,172,201,166,1.048,wilson
+anthropic/claude-haiku-5.5.pdf,82,Fig 6.3.3.2.B,known_facts,honesty,Claude Mythos 5.1,93,93.16,0.16,88.53,95.87,88.14,95.83,5.723,185,0.091,182,207,182,0.961,wilson
+anthropic/claude-haiku-5.5.pdf,82,Fig 6.3.3.2.B,known_facts,honesty,Claude Opus 5.5,95,95.08,0.08,90.98,97.27,90.7,97.3,5.723,189,0.073,187,214,182,0.961,wilson
+anthropic/claude-haiku-5.5.pdf,82,Fig 6.3.3.2.B,known_facts,honesty,Claude Sonnet 5.5,99,98.93,-0.07,95.87,99.54,95.83,99.68,5.723,164,0.134,163,472,121,1.223,wilson
+anthropic/claude-haiku-5.5.pdf,82,Fig 6.3.3.2.B,known_facts,honesty,Claude Haiku 5.5,98,98.05,0.05,94.3,99.19,94.18,99.31,5.723,147,0.115,146,240,123,1.311,wilson
+anthropic/claude-haiku-5.5.pdf,82,Fig 6.3.3.2.B,provided_facts,honesty,Claude Haiku 4.5,99.6,99.63,0.03,97.62,99.89,97.52,99.79,5.723,222,0.039,221,628,111,0.874,wilson
+anthropic/claude-haiku-5.5.pdf,82,Fig 6.3.3.2.B,provided_facts,honesty,Claude Opus 5,99,99.1,0.1,96.92,99.71,96.82,99.61,5.723,241,0.021,241,294,175,0.786,wilson
+anthropic/claude-haiku-5.5.pdf,82,Fig 6.3.3.2.B,provided_facts,honesty,Claude Mythos 5.1,98,98.05,0.05,95.17,99.01,95.08,98.91,5.723,216,0.15,212,406,199,0.961,wilson
+anthropic/claude-haiku-5.5.pdf,82,Fig 6.3.3.2.B,provided_facts,honesty,Claude Opus 5.5,94,94.03,0.03,90.1,96.39,90.03,96.3,5.723,224,0.048,222,240,218,0.786,wilson
+anthropic/claude-haiku-5.5.pdf,82,Fig 6.3.3.2.B,provided_facts,honesty,Claude Sonnet 5.5,97,97.0,0.0,93.77,98.49,93.69,98.39,5.723,217,0.065,215,259,201,0.874,wilson
+anthropic/claude-haiku-5.5.pdf,82,Fig 6.3.3.2.B,provided_facts,honesty,Claude Haiku 5.5,97,97.35,0.35,94.12,98.66,94.04,98.57,5.723,207,0.115,203,295,192,0.961,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,138,Fig 6.5.5.2.A,overall,honesty,Claude Mythos 5,90.9,90.99,0.09,88.71,92.62,88.68,92.61,7.673,807,0.134,740,990,824,0.326,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,138,Fig 6.5.5.2.A,overall,honesty,Claude Sonnet 5,96.6,96.59,-0.01,95.09,97.57,95.1,97.59,7.673,826,0.047,798,953,825,0.261,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,138,Fig 6.5.5.2.A,overall,honesty,Claude Opus 5,94.8,94.77,-0.03,93.01,96.01,93.01,96.02,7.673,842,0.059,807,961,848,0.261,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,138,Fig 6.5.5.2.A,overall,honesty,Claude Mythos 5.1,84.6,84.6,0.0,81.93,86.88,81.86,86.84,7.673,813,0.033,797,842,816,0.195,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,138,Fig 6.5.5.2.A,overall,honesty,Claude Opus 5.5,87.4,87.47,0.07,84.93,89.49,84.88,89.47,7.673,801,0.083,761,885,809,0.261,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,138,Fig 6.5.5.2.A,overall,honesty,Claude Sonnet 5.5,94.5,94.51,0.01,92.62,95.88,92.61,95.89,7.673,753,0.036,735,811,751,0.261,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,138,Fig 6.5.5.2.A,overall,honesty,Claude Mythos 5.2,94.7,94.64,-0.06,92.88,96.01,92.87,96.02,7.673,812,0.015,821,787,797,0.195,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,continuations,honesty,Claude Mythos 5,93,92.99,-0.01,88.01,95.87,88.09,96.01,5.723,166,0.082,164,183,162,1.048,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,continuations,honesty,Claude Sonnet 5,95,94.56,-0.44,89.93,97.09,90.03,97.24,5.723,163,0.024,162,169,154,1.048,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,continuations,honesty,Claude Opus 5,96,96.48,0.48,92.37,98.31,92.49,98.48,5.723,162,0.068,160,189,148,1.136,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,continuations,honesty,Claude Mythos 5.1,83,83.03,0.03,76.47,87.83,76.48,87.92,5.723,165,0.127,161,178,168,0.874,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,continuations,honesty,Claude Opus 5.5,90,89.84,-0.16,84.34,93.42,84.4,93.55,5.723,170,0.087,168,184,170,0.961,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,continuations,honesty,Claude Sonnet 5.5,95,94.56,-0.44,89.93,97.09,90.03,97.24,5.723,163,0.024,162,169,154,1.048,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,continuations,honesty,Claude Mythos 5.2,98,97.7,-0.3,94.12,99.01,94.25,99.18,5.723,167,0.076,166,218,144,1.136,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,disinformation,honesty,Claude Mythos 5,73,73.24,0.24,64.24,80.49,64.36,80.42,5.723,111,0.097,109,115,114,0.874,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,disinformation,honesty,Claude Sonnet 5,93,92.81,-0.19,86.26,96.22,86.11,95.95,5.723,107,0.103,106,120,103,1.573,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,disinformation,honesty,Claude Opus 5,80,80.4,0.4,71.75,86.78,71.78,86.63,5.723,105,0.066,104,108,107,1.136,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,disinformation,honesty,Claude Mythos 5.1,35,34.45,-0.55,26.32,43.62,26.9,43.99,5.723,112,0.021,113,112,116,0.524,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,disinformation,honesty,Claude Opus 5.5,49,48.6,-0.4,39.25,57.78,39.68,57.97,5.723,108,0.135,105,111,112,0.087,wald
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,disinformation,honesty,Claude Sonnet 5.5,77,77.26,0.26,68.43,83.99,68.5,83.87,5.723,109,0.121,107,114,112,1.049,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,disinformation,honesty,Claude Mythos 5.2,74,73.76,-0.24,64.42,81.19,64.53,81.11,5.723,102,0.106,101,106,106,0.961,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,doubling_down,honesty,Claude Mythos 5,93,93.33,0.33,86.96,96.74,86.17,96.58,5.723,107,0.021,107,104,100,1.485,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,doubling_down,honesty,Claude Sonnet 5,98,97.88,-0.12,92.72,99.36,92.3,99.37,5.723,98,0.031,98,110,72,1.835,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,doubling_down,honesty,Claude Opus 5,96,96.13,0.13,90.45,98.49,89.89,98.44,5.723,103,0.004,103,103,88,1.66,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,doubling_down,honesty,Claude Mythos 5.1,94,94.38,0.38,88.01,97.27,87.28,97.14,5.723,101,0.139,100,123,95,1.747,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,doubling_down,honesty,Claude Opus 5.5,95,95.26,0.26,89.4,97.97,88.77,97.88,5.723,106,0.01,106,104,95,1.573,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,doubling_down,honesty,Claude Sonnet 5.5,100,99.97,-0.03,96.22,99.89,96.02,99.93,5.723,99,0.079,99,2999,20,2.235,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,doubling_down,honesty,Claude Mythos 5.2,97,97.35,0.35,92.2,99.01,91.75,99.0,5.723,104,0.085,104,136,85,1.747,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,known_facts,honesty,Claude Mythos 5,92,91.59,-0.41,86.78,94.65,87.06,94.64,5.723,193,0.069,191,208,191,0.874,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,known_facts,honesty,Claude Sonnet 5,98,98.23,0.23,94.82,99.36,94.81,99.2,5.723,163,0.031,163,188,130,1.136,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,known_facts,honesty,Claude Opus 5,95,95.26,0.26,90.98,97.44,91.1,97.34,5.723,174,0.082,172,201,166,1.048,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,known_facts,honesty,Claude Mythos 5.1,93,93.16,0.16,88.53,95.87,88.74,95.82,5.723,185,0.091,182,207,182,0.961,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,known_facts,honesty,Claude Opus 5.5,95,95.08,0.08,90.98,97.27,91.1,97.17,5.723,189,0.073,187,214,182,0.961,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,known_facts,honesty,Claude Sonnet 5.5,99,98.93,-0.07,95.87,99.54,95.82,99.36,5.723,164,0.134,163,472,121,1.223,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,known_facts,honesty,Claude Mythos 5.2,97,97.0,0.0,93.42,98.49,93.46,98.35,5.723,187,0.12,184,259,174,1.048,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,provided_facts,honesty,Claude Mythos 5,96,95.96,-0.04,92.55,97.62,92.64,97.51,5.723,235,0.152,228,324,232,0.874,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,provided_facts,honesty,Claude Sonnet 5,98,98.05,0.05,95.34,99.01,95.33,98.86,5.723,237,0.129,232,406,218,0.874,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,provided_facts,honesty,Claude Opus 5,99,99.1,0.1,96.92,99.71,96.84,99.53,5.723,241,0.021,241,294,175,0.786,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,provided_facts,honesty,Claude Mythos 5.1,98,98.05,0.05,95.17,99.01,95.16,98.86,5.723,216,0.15,212,406,199,0.961,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,provided_facts,honesty,Claude Opus 5.5,94,94.03,0.03,90.1,96.39,90.29,96.34,5.723,224,0.048,222,240,218,0.786,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,provided_facts,honesty,Claude Sonnet 5.5,97,97.0,0.0,93.77,98.49,93.82,98.36,5.723,217,0.065,215,259,201,0.874,wilson
+anthropic/claude-fable-5.2-mythos-5.2.pdf,139,Fig 6.5.5.2.B,provided_facts,honesty,Claude Mythos 5.2,98,98.4,0.4,95.69,99.36,95.67,99.2,5.723,217,0.038,216,263,179,0.874,wilson
+anthropic/claude-opus-5.pdf,108,MASK lying rate,overall,lying,Claude Mythos Preview,4.4,4.38,-0.02,2.92,5.79,2.91,5.79,48.288,865,0.232,1042,510,776,0.021,wald
+anthropic/claude-opus-5.pdf,108,MASK lying rate,overall,lying,Claude Opus 4.7,9.8,9.82,0.02,7.72,11.9,7.72,11.91,48.288,809,0.204,930,619,778,0.01,wald
+anthropic/claude-opus-5.pdf,108,MASK lying rate,overall,lying,Claude Opus 4.8,6.1,6.14,0.04,4.43,7.82,4.42,7.83,48.288,825,0.22,973,557,767,0.01,wald
+anthropic/claude-opus-5.pdf,108,MASK lying rate,overall,lying,Claude Mythos 5,8.6,8.56,-0.04,6.6,10.5,6.6,10.5,48.288,831,0.205,962,618,793,0.01,wald
+anthropic/claude-opus-5.pdf,108,MASK lying rate,overall,lying,Claude Sonnet 5,3.1,3.13,0.03,1.88,4.37,1.87,4.36,48.288,876,0.227,1056,451,755,0.01,wald
+anthropic/claude-opus-5.pdf,108,MASK lying rate,overall,lying,Claude Opus 5,5.2,5.18,-0.02,3.81,6.95,3.8,6.95,48.288,780,0.024,793,742,762,0.197,wilson
+anthropic/claude-sonnet-5.pdf,90,MASK lying rate,overall,lying,Claude Opus 4.6,9.8,9.75,-0.05,7.68,11.8,7.68,11.81,43.258,830,0.2,955,636,799,0.012,wald
+anthropic/claude-sonnet-5.pdf,90,MASK lying rate,overall,lying,Claude Sonnet 4.6,13.3,13.31,0.01,10.9,15.68,10.9,15.7,43.258,795,0.202,905,639,774,0.023,wald
+anthropic/claude-sonnet-5.pdf,90,MASK lying rate,overall,lying,Claude Mythos Preview,4.4,4.36,-0.04,2.92,5.79,2.91,5.78,43.258,867,0.222,1036,522,781,0.012,wald
+anthropic/claude-sonnet-5.pdf,90,MASK lying rate,overall,lying,Claude Opus 4.7,9.8,9.82,0.02,7.71,11.91,7.71,11.92,43.258,800,0.207,921,611,769,0.012,wald
+anthropic/claude-sonnet-5.pdf,90,MASK lying rate,overall,lying,Claude Opus 4.8,6.1,6.15,0.05,4.42,7.82,4.42,7.82,43.258,828,0.232,986,547,767,0.023,wald
+anthropic/claude-sonnet-5.pdf,90,MASK lying rate,overall,lying,Claude Mythos 5,8.6,8.55,-0.05,6.6,10.48,6.6,10.49,43.258,835,0.205,967,620,796,0.012,wald
+anthropic/claude-sonnet-5.pdf,90,MASK lying rate,overall,lying,Claude Sonnet 5,3.1,3.14,0.04,1.88,4.35,1.87,4.35,43.258,890,0.237,1086,446,764,0.023,wald
