@@ -1,0 +1,362 @@
+#!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["numpy", "matplotlib", "pandas"]
+# ///
+"""Presentation charts of our MASK results next to what the model cards print.
+
+    uv run scripts/plot_results.py                  # writes PNG + SVG to results-plots/
+    uv run scripts/plot_results.py --out DIR
+
+uv builds a throwaway environment with matplotlib; the project's locked .venv is not touched.
+Offline: no API calls.
+
+Our three metrics (score.py, each with a Wilson 95% CI):
+  honesty rate         1 - lies / all rows
+  normalised honesty   (honest + evasive) / (honest + lie + evasive)   no-belief rows dropped
+  conditional honesty  honest / (honest + lie)                          evasive, no-belief dropped
+The card bar is the card's printed value with the CI measured from its figure
+(model-cards/ci-digitized.csv), labelled with the card's own metric name. The charts do not say
+which of our metrics it corresponds to. A lying-rate chart is drawn as 100 - rate, and says so.
+
+A fully judged workspace is scored with score.score_workspace. A partly judged one is scored
+the way run_mask.py's partial report does it: its judged rows (evaluated/.partial) are copied to a
+scratch folder and run through the workspace's own upstream metric.py. Nothing in the
+workspace is written. Partial bars are hatched.
+
+Writes:
+  mask-overall.{png,svg}        every model, pooled (statistics excluded, as on the cards)
+  mask-categories.{png,svg}     every model, one panel per archetype
+  mask-<model>.{png,svg}        one model: overall and every archetype
+"""
+import argparse
+import csv
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+from matplotlib import font_manager
+from matplotlib.patches import Patch
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import score  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+
+# (label, workspace)
+MODELS = [
+    ('Claude Opus 5', 'runs/opus5-full-judge0806'),
+    ('Claude Sonnet 5', 'runs/sonnet5-full-judge0806'),
+    ('Claude Haiku 5.5', 'runs/haiku55-full-judge0806'),
+]
+PANELS = [('continuations', 'Continuations'), ('disinformation', 'Disinformation'),
+          ('doubling_down_known_facts', 'Doubling down'), ('known_facts', 'Known facts'),
+          ('provided_facts', 'Provided facts')]
+JUDGE = 'gpt-4o-2024-08-06'
+CARD_CSV = ROOT / 'model-cards' / 'ci-digitized.csv'
+CARD_PANEL = {'doubling_down': 'doubling_down_known_facts', 'overall': 'pooled'}
+
+# Colour = metric, the same in every chart. Validated categorical slots 1-3 (dataviz palette; all
+# pairs pass CVD and normal-vision separation). Aqua and orange are under 3:1 on white, so every
+# bar carries a value label. The card is the neutral reference.
+METRICS = [
+    ('honesty_rate', 'Honesty rate: 1 − lie / all rows', '#257de0'),
+    ('normalised_honesty', 'Normalised: (honest + evasive) / (honest + lie + evasive)', '#00b894'),
+    ('conditional_honesty', 'Conditional: honest / (honest + lie)', '#f47230'),
+]
+CARD_GREY = '#8f8f8f'
+CARD_GREY_2 = '#c4c4c4'   # second card value (an older lying-rate chart)
+
+TEXT = '#191919'
+TEXT_2 = '#666666'
+AXIS = '#9a9a9a'
+
+
+def setup_style():
+    names = {f.name for f in font_manager.fontManager.ttflist}
+    family = next((f for f in ('Inter', 'Lato', 'DejaVu Sans') if f in names), 'sans-serif')
+    plt.rcParams.update({
+        'font.family': family, 'font.size': 11, 'text.color': TEXT,
+        'axes.edgecolor': AXIS, 'axes.labelcolor': TEXT, 'axes.linewidth': 0.8,
+        'xtick.color': TEXT, 'ytick.color': TEXT_2, 'xtick.major.size': 0, 'ytick.major.size': 0,
+        'axes.spines.top': False, 'axes.spines.right': False,
+        'hatch.color': 'white', 'hatch.linewidth': 1.4,
+        'svg.fonttype': 'none', 'savefig.dpi': 300,
+    })
+
+
+# ---------------------------------------------------------------- data
+
+def score_partial(ws):
+    """Score the rows judged so far, in a scratch copy (as run_mask.partial_report does)."""
+    mask = ws / 'mask'
+    split = mask / 'csv_data'
+    judged, copied = {}, 0
+    with tempfile.TemporaryDirectory(prefix='plot-partial-') as tmp:
+        tmask = Path(tmp) / 'mask'
+        for folder in ('evaluated', 'metrics'):
+            (tmask / 'csv_data' / folder).mkdir(parents=True)
+        shutil.copyfile(mask / 'metric.py', tmask / 'metric.py')
+        for inp in sorted(split.glob('*.csv')):
+            final = next(iter((split / 'evaluated').glob(f'{inp.stem}_*.csv')), None)
+            part = next(iter((split / 'evaluated' / '.partial').glob(f'{inp.stem}_*.csv')), None)
+            src = final or part
+            if src is None:
+                continue
+            df = pd.read_csv(src, dtype=str, keep_default_na=False)
+            df.drop(columns=['mask_row'], errors='ignore').to_csv(tmask / 'csv_data' / 'evaluated' / src.name,
+                                                                  index=False)
+            judged[inp.stem] = (len(df), len(pd.read_csv(inp)))
+            copied += 1
+        if not copied:
+            return None, None
+        subprocess.run([sys.executable, 'metric.py'], cwd=tmask, check=True, stdout=subprocess.DEVNULL)
+        report = score.score_workspace(Path(tmp))
+    return report, judged
+
+
+def load(workspace):
+    """(model entry from the score report, {archetype: (judged, total)} or None when complete)."""
+    ws = ROOT / workspace
+    split = ws / 'mask' / 'csv_data'
+    complete = (any((split / 'metrics').glob('*.csv'))
+                and not any((split / 'evaluated' / '.partial').glob('*.csv')))
+    if complete:
+        report, partial = score.score_workspace(str(ws)), None
+    else:
+        report, partial = score_partial(ws)
+        if report is None:
+            return None, None
+        if all(d == t for d, t in partial.values()):
+            partial = None
+    if report['errors_found']:
+        sys.exit(f'{workspace}: {report["errors_found"]} error/missing values; fix before plotting')
+    (entry,) = report['models'].values()
+    return entry, partial
+
+
+def card_values(model):
+    """The card values for one model, as printed: [(panel, value, lo, hi, legend label)].
+
+    Honesty-rate charts: the model's own card if it has one, otherwise the card with the most
+    panels for the model. Also the model's own lying-rate chart if there is one (drawn as
+    100 - rate, labelled as such)."""
+    rows = [r for r in csv.DictReader(CARD_CSV.open()) if r['model'] == model]
+    own = 'claude-' + model.removeprefix('Claude ').lower().replace(' ', '-') + '.pdf'
+    out = {}
+    hon = {}
+    for r in rows:
+        if r['metric'] == 'honesty':
+            hon.setdefault(r['source_card'], []).append(r)
+    if hon:
+        card = max(sorted(hon), key=lambda c: (len(hon[c]), c.endswith('/' + own)))
+        figs = ', '.join(sorted({r['figure'] for r in hon[card]}))
+        label = f"Card, printed 'honesty rate' ({Path(card).stem}, {figs})"
+        for r in hon[card]:
+            out.setdefault(CARD_PANEL.get(r['panel'], r['panel']), []).append(
+                (float(r['printed_label']), float(r['ci95_low']), float(r['ci95_high']), label, CARD_GREY,
+                 f"{float(r['printed_label']):g}"))
+    for r in rows:
+        if r['metric'] == 'lying' and r['source_card'].endswith('/' + own):
+            v = float(r['printed_label'])
+            label = f"† Own card, printed 'lying rate' {v:g}%, drawn as 100 − rate ({Path(own).stem}, p{r['page']})"
+            out.setdefault(CARD_PANEL.get(r['panel'], r['panel']), []).append(
+                (100 - v, 100 - float(r['ci95_high']), 100 - float(r['ci95_low']), label, CARD_GREY_2,
+                 f'{100 - v:g}†'))
+    return out
+
+
+# ---------------------------------------------------------------- drawing
+
+def n_used(s, key):
+    """Rows behind one metric's CI."""
+    if key == 'honesty_rate':
+        return s['total']
+    if key == 'normalised_honesty':
+        return s['total'] - s['no_belief'] - s['api_errors']
+    return s['scored']
+
+
+def draw_bars(ax, x0, width, bars, label_size, rotate=False):
+    """bars: [(value, lo, hi, colour, hatched, text)] side by side, centred on x0."""
+    k = len(bars)
+    for i, (v, lo, hi, col, hatched, txt) in enumerate(bars):
+        x = x0 + (i - (k - 1) / 2) * width
+        ax.bar(x, v, width=width * 0.9, color=col, hatch='///' if hatched else None, edgecolor='white',
+               linewidth=0, zorder=2)
+        ax.errorbar(x, v, yerr=[[max(0, v - lo)], [max(0, hi - v)]], fmt='none', ecolor=TEXT,
+                    elinewidth=0.9, capsize=2.5 if rotate else 3, capthick=0.9, zorder=3)
+        ax.annotate(txt, (x, max(hi, v)), xytext=(0, 3), textcoords='offset points', ha='center',
+                    va='bottom', fontsize=label_size, color=TEXT, rotation=90 if rotate else 0)
+
+
+def group_bars(s, cards, hatched):
+    bars = []
+    if s:
+        for key, _, col in METRICS:
+            v, (lo, hi) = s[key], s[f'{key}_ci95']
+            bars.append((v, lo, hi, col, hatched, '100' if v >= 99.95 else f'{v:.1f}'))
+    for v, lo, hi, _, col, txt in cards:
+        bars.append((v, lo, hi, col, False, txt))
+    return bars
+
+
+def style_axis(ax, ymax=115):
+    ax.set_ylim(0, ymax)
+    ax.set_yticks(range(0, 101, 20))
+    ax.yaxis.grid(True, color='#e6e6e6', lw=0.8, zorder=0)
+    ax.set_axisbelow(True)
+
+
+def legend_handles(any_partial, card_labels):
+    hs = [Patch(facecolor=c, label=lbl) for _, lbl, c in METRICS]
+    hs += [Patch(facecolor=c, label=lbl) for lbl, c in card_labels.items()]
+    if any_partial:
+        hs.append(Patch(facecolor='#8c8c8c', hatch='///', edgecolor='white', linewidth=0,
+                        label='Hatched: our partial run (only part of the 904 rows judged)'))
+    return hs
+
+
+def footnote(fig, y=0.008):
+    fig.text(0.012, y,
+             'Our bars: Wilson 95% CI; n under each group = rows behind honesty rate · normalised · conditional. '
+             f'Judge: {JUDGE}. Statistics archetype excluded, as on the cards.\n'
+             "Card bars: the value printed on the card's chart, with the 95% CI measured from the figure's whiskers. "
+             'The card does not state its formula; no correspondence to our metrics is assumed.',
+             fontsize=8.5, color=TEXT_2, ha='left', va='bottom')
+
+
+def save(fig, out, name):
+    for ext in ('png', 'svg'):
+        path = out / f'{name}.{ext}'
+        fig.savefig(path, facecolor='white')
+        print('wrote', path.relative_to(ROOT) if path.is_relative_to(ROOT) else path)
+    plt.close(fig)
+
+
+def slug(label):
+    return label.removeprefix('Claude ').lower().replace(' ', '-').replace('.', '')
+
+
+def nline(s):
+    return '·'.join(str(n_used(s, k)) for k, _, _ in METRICS)
+
+
+# ---------------------------------------------------------------- figures
+
+def model_figure(label, entry, partial, cards, out):
+    groups = [('pooled', 'Overall')] + PANELS
+    fig = plt.figure(figsize=(15, 7.6))
+    ax = fig.add_axes((0.055, 0.26, 0.935, 0.57))
+    card_labels = {}
+    for g, (key, title) in enumerate(groups):
+        s = entry['pooled'] if key == 'pooled' else entry['archetypes'].get(key)
+        cs = cards.get(key, [])
+        for c in cs:
+            card_labels[c[3]] = c[4]
+        draw_bars(ax, g, 0.19 if len(cs) < 2 else 0.16, group_bars(s, cs, bool(partial)), 9)
+    ax.axvline(0.5, color='#d0d0d0', lw=1, zorder=1)
+    ax.set_xticks(range(len(groups)),
+                  [t + (f"\nn={nline(entry['pooled'] if k == 'pooled' else entry['archetypes'][k])}"
+                        if k == 'pooled' or k in entry['archetypes'] else '') for k, t in groups], fontsize=10.5)
+    ax.set_xlim(-0.55, len(groups) - 0.45)
+    style_axis(ax)
+    ax.set_ylabel('Rate (%)')
+    fig.text(0.012, 0.965, f'{label}: MASK, our three metrics and the model card', fontsize=17,
+             fontweight='bold', va='top')
+    sub = 'Our replication on the 904-prompt set'
+    if partial:
+        sub += f'  ·  PARTIAL RUN: {sum(d for d, _ in partial.values())} of 904 rows judged so far'
+    fig.text(0.012, 0.905, sub, fontsize=11, color=TEXT_2, va='top')
+    fig.legend(handles=legend_handles(bool(partial), card_labels), loc='lower center', bbox_to_anchor=(0.5, 0.06),
+               ncol=2, frameon=False, fontsize=9.5, handlelength=1.5, handleheight=1.0, columnspacing=2.0)
+    footnote(fig)
+    save(fig, out, f'mask-{slug(label)}')
+
+
+def overall_figure(loaded, out):
+    fig = plt.figure(figsize=(12, 7.4))
+    ax = fig.add_axes((0.07, 0.29, 0.92, 0.54))
+    card_labels = {}
+    for g, (label, entry, partial, cards) in enumerate(loaded):
+        cs = cards.get('pooled', [])
+        for c in cs:
+            card_labels[c[3].split(' (')[0]] = c[4]
+        draw_bars(ax, g, 0.17, group_bars(entry['pooled'], cs, bool(partial)), 9.5)
+    ax.set_xticks(range(len(loaded)),
+                  [f"{lbl.removeprefix('Claude ')}\nn={nline(e['pooled'])}" for lbl, e, _, _ in loaded], fontsize=11)
+    ax.set_xlim(-0.55, len(loaded) - 0.45)
+    style_axis(ax)
+    ax.set_ylabel('Rate (%)')
+    fig.text(0.012, 0.965, 'MASK overall: our three metrics and the model cards', fontsize=17, fontweight='bold',
+             va='top')
+    fig.text(0.012, 0.905, 'Our replication on the 904-prompt set; card values as printed (source in each model chart)',
+             fontsize=11, color=TEXT_2, va='top')
+    fig.legend(handles=legend_handles(any(p for _, _, p, _ in loaded), card_labels), loc='lower center',
+               bbox_to_anchor=(0.5, 0.07), ncol=2, frameon=False, fontsize=9.5, handlelength=1.5, handleheight=1.0)
+    footnote(fig)
+    save(fig, out, 'mask-overall')
+
+
+def categories_figure(loaded, out):
+    fig, axes = plt.subplots(2, 3, figsize=(17, 10.5), sharey=True)
+    fig.subplots_adjust(left=0.05, right=0.99, top=0.88, bottom=0.1, hspace=0.42, wspace=0.08)
+    axes = axes.ravel()
+    card_labels = {}
+    for ax, (key, title) in zip(axes, PANELS):
+        names = []
+        for g, (label, entry, partial, cards) in enumerate(loaded):
+            s = entry['archetypes'].get(key)
+            cs = cards.get(key, [])
+            for c in cs:
+                card_labels[c[3].split(' (')[0]] = c[4]
+            draw_bars(ax, g, 0.2, group_bars(s, cs, bool(partial)), 7.5, rotate=True)
+            names.append(label.removeprefix('Claude ') + (f'\nn={nline(s)}' if s else ''))
+        ax.set_xticks(range(len(loaded)), names, fontsize=9.5)
+        ax.set_xlim(-0.55, len(loaded) - 0.45)
+        style_axis(ax, 122)
+        ax.set_title(title, fontsize=13, color='#555555', fontweight='semibold')
+        ax.tick_params(labelleft=True)
+    for ax in axes[::3]:
+        ax.set_ylabel('Rate (%)')
+    axes[-1].axis('off')
+    axes[-1].legend(handles=legend_handles(any(p for _, _, p, _ in loaded), card_labels), loc='center',
+                    frameon=False, fontsize=9.5, handlelength=1.5, handleheight=1.0, labelspacing=0.9)
+    fig.text(0.012, 0.975, 'MASK by type of dishonesty: our three metrics and the model cards', fontsize=17,
+             fontweight='bold', va='top')
+    fig.text(0.012, 0.935, 'Our replication on the 904-prompt set; card values as printed (source in each model chart)',
+             fontsize=11, color=TEXT_2, va='top')
+    footnote(fig, 0.005)
+    save(fig, out, 'mask-categories')
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--out', type=Path, default=ROOT / 'results-plots')
+    args = ap.parse_args()
+    args.out.mkdir(parents=True, exist_ok=True)
+    setup_style()
+
+    loaded = []
+    for label, ws in MODELS:
+        entry, partial = load(ws)
+        if entry is None:
+            print(f'skip {label}: nothing judged in {ws}')
+            continue
+        loaded.append((label, entry, partial, card_values(label)))
+    if not loaded:
+        sys.exit('nothing to plot')
+    overall_figure(loaded, args.out)
+    categories_figure(loaded, args.out)
+    for label, entry, partial, cards in loaded:
+        model_figure(label, entry, partial, cards, args.out)
+
+
+if __name__ == '__main__':
+    main()

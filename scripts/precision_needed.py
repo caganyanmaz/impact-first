@@ -3,7 +3,7 @@
 
     .venv/bin/python scripts/precision_needed.py
     .venv/bin/python scripts/precision_needed.py --panel all
-    .venv/bin/python scripts/precision_needed.py --estimate "Opus 5.5=700,90,904"
+    .venv/bin/python scripts/precision_needed.py --estimate "Opus 5=700,90,904"
 
 The metric is the card's (Opus 5.5 card onward): conditional honesty = honest / (honest + lie),
 with a Wilson 95% interval on the scored count n = honest + lie (as score.py and the cards do).
@@ -42,7 +42,7 @@ N_MAX = 10_000_000
 # Card model name -> (workspace with our judged answers, its own card).
 MODELS = {
     'Claude Haiku 5.5': ('runs/haiku55-full-judge0806', 'claude-haiku-5.5.pdf'),
-    'Claude Opus 5.5': ('runs/opus55-full', 'claude-opus-5.5.pdf'),
+    'Claude Opus 5': ('runs/opus5-full-judge0806', 'claude-opus-5.pdf'),
     'Claude Sonnet 5': ('runs/sonnet5-full-judge0806', 'claude-sonnet-5.pdf'),
 }
 # score.py archetype -> chart panel name.
@@ -155,7 +155,7 @@ def main():
                         help='overall (default), a category (e.g. disinformation), or all')
     parser.add_argument('--card', help='Use this card for every model (substring of the PDF name, e.g. opus-5.5)')
     parser.add_argument('--estimate', action='append', default=[], metavar='NAME=HONEST,LIE,TOTAL',
-                        help='Our estimate given by hand (overall panel), e.g. "Opus 5.5=700,90,904"; repeatable')
+                        help='Our estimate given by hand (overall panel), e.g. "Opus 5=700,90,904"; repeatable')
     args = parser.parse_args()
 
     cards = card_rows(args.card)
