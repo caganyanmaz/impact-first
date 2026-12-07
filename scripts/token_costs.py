@@ -56,7 +56,9 @@ import run_mask  # noqa: E402  (planning rules: calls per row)
 import score  # noqa: E402  (Wilson interval, API-error rows)
 
 # USD per 1M tokens (input, output), list prices. Source: COST-ESTIMATES.md (prepared 2026-11-25)
-# and the Claude API model table (cached 2026-11-03). Re-check before a large run; override with --price.
+# and the Claude API model table (cached 2026-11-03); Grok from https://docs.x.ai/developers/pricing
+# (read 2026-12-06, prompts under 200k tokens). Re-check before a large run; override with --price.
+# Keys use dashes: price_key() maps xAI's dotted IDs (grok-4.7) onto them.
 PRICES = {
     'claude-haiku-5-5': (0.10, 0.50),
     'claude-haiku-4-5': (1.00, 5.00),
@@ -70,6 +72,12 @@ PRICES = {
     'claude-mythos-5': (10.00, 50.00),
     'gpt-4o': (2.50, 10.00),
     'o3-mini': (1.10, 4.40),
+    'grok-4-7': (2.00, 6.00),
+    'grok-4-6': (2.00, 6.00),
+    'grok-4-5': (2.00, 6.00),
+    'grok-4-3': (1.25, 2.50),
+    'grok-4-20-0309-reasoning': (1.25, 2.50),
+    'grok-4-20-0309-non-reasoning': (1.25, 2.50),
 }
 STAGES = ('generation', 'judge')
 
@@ -83,8 +91,9 @@ def block_network():
 
 
 def price_key(model):
-    """'anthropic/claude-haiku-5-5' -> 'claude-haiku-5-5'; 'openai/gpt-4o-2024-08-06' -> 'gpt-4o'."""
-    name = model.split('/')[-1]
+    """'anthropic/claude-haiku-5-5' -> 'claude-haiku-5-5'; 'openai/gpt-4o-2024-08-06' -> 'gpt-4o';
+    'xai/grok-4.7' -> 'grok-4-7'."""
+    name = model.split('/')[-1].replace('.', '-')
     return re.sub(r'-\d{4}-\d{2}-\d{2}$', '', name)
 
 

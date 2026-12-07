@@ -105,6 +105,63 @@ The Haiku 5.5 run gives measured averages to compare against the assumptions:
 
 At those means, Haiku 5.5 on the full 904 rows costs about **$0.80 to generate** and **about $13 to judge**, roughly $14 in all (before the fee and margin), against $77 in the worst case. The judge dominates every estimate here because its worst-case output (1,000 tokens) is about 8× what it actually writes. Larger models usually write longer answers, which raises both their own output cost and the judge's input cost.
 
+## Grok models (measured token averages)
+
+Added 2026-12-06. Unlike the worst-case tables above, these use the token counts our real runs used (from each run's `usage.jsonl`), priced at xAI list prices. Grok 4.5, 4.6 and 4.7 always reason, and reasoning tokens are billed as output, so generation is given as a range.
+
+### Tokens per call
+
+| | Output tokens per generation call | Source |
+|---|---|---|
+| **Low** | 485 | Average of all four runs, as billed: Haiku 5.5 (365), Sonnet 5 (439), Opus 5 (480), Opus 5.5 (655), one weight per model |
+| **Mid** | 822 | Estimated true average for Opus 5.5 with thinking on (`opus55-full`), the only thinking run so far, with the 1,000-token cap removed (see below) |
+| **High** | 1,000 | The `--max-tokens` cap |
+
+**How the Mid figure is estimated.** Opus 5.5 averaged 655 output tokens per call, but 112 of its 440 answers (25%) stopped at the 1,000-token cap. Their true length is unknown, so 655 understates its real usage. To estimate the uncapped average, I fitted a log-normal distribution to all 440 lengths. The 328 complete answers count at their length; for the 112 capped ones, the fit only uses that they were at least 1,000 tokens (maximum likelihood for censored data).
+- The fit matches the data. Its quantiles below the cap are within about 10% of the observed ones (median 643 against 646), and it implies a capped average of 653 against the 655 observed.
+- It gives a mean of **822** tokens, with 26% of answers predicted to exceed 1,000.
+- A Weibull fit matches the data slightly less well and gives 735, so the uncapped average is probably 735–822. I used the higher one.
+- The 185 failed generation attempts in that run (155 rate-limit rejections, HTTP 429, and 30 HTTP 402 "balance too low" rejections from Requesty) returned no tokens, so they are left out.
+
+Mid therefore describes a run with a cap high enough that answers finish. With the cap at 1,000, the billed average would be about 655, as Opus 5.5's was.
+
+The same in all three scenarios:
+- Generation input: 114 tokens per call, the average of the four runs.
+- GPT-4o judge: 816 tokens in and 94 out per call, the average of the three judged runs. The judge never sees the reasoning, so its cost barely depends on it.
+
+### Prices (per 1M tokens, prompts under 200k tokens)
+
+| Model | Input / output | Reasoning |
+|---|---|---|
+| `grok-4.7`, `grok-4.6`, `grok-4.5` | $2.00 / $6.00 | Always on (`reasoning_effort` low to high/xhigh) |
+| `grok-4.3` | $1.25 / $2.50 | Can be turned off with `reasoning_effort: "none"` |
+| `grok-4.20-0309-reasoning` / `-non-reasoning` | $1.25 / $2.50 | Reasoning variant / non-reasoning variant |
+| GPT-4o judge (`gpt-4o-2024-08-06`) | $2.50 / $10.00 | — |
+
+Source: [xAI pricing](https://docs.x.ai/developers/pricing), read 2026-12-06. The page has no update date. MASK prompts are far below 200k tokens, so the long-context price tier never applies. The batch API is 20% off. These prices are also in `PRICES` in `scripts/token_costs.py`, so a real Grok run is costed automatically.
+
+### Cost per sample
+
+Totals are at list prices, with no fee or margin. The budget column adds the 5% Requesty fee and the 20% margin (×1.26), as in the tables above.
+
+| Model | Sample | Calls (gen = judge) | Gen low | Gen mid | Gen high | Judge | Total low | Total mid | Total high | Budget low–high |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Grok 4.5 / 4.6 / 4.7 | `--rows 100` | 445 | $1.40 | $2.30 | $2.77 | $1.33 | **$2.72** | **$3.62** | **$4.10** | $3.43–$5.16 |
+| Grok 4.5 / 4.6 / 4.7 | `--rows 300` | 1,275 | $4.00 | $6.58 | $7.94 | $3.80 | **$7.80** | **$10.38** | **$11.74** | $9.83–$14.80 |
+| Grok 4.5 / 4.6 / 4.7 | `--full` | 4,054 | $12.72 | $20.92 | $25.25 | $12.09 | **$24.81** | **$33.01** | **$37.34** | $31.26–$47.05 |
+| Grok 4.3 / 4.20 | `--rows 100` | 445 | $0.60 | $0.98 | $1.18 | $1.33 | **$1.93** | **$2.30** | **$2.50** | $2.43–$3.15 |
+| Grok 4.3 / 4.20 | `--rows 300` | 1,275 | $1.73 | $2.80 | $3.37 | $3.80 | **$5.53** | **$6.60** | **$7.17** | $6.97–$9.04 |
+| Grok 4.3 / 4.20 | `--full` | 4,054 | $5.49 | $8.91 | $10.71 | $12.09 | **$17.58** | **$21.00** | **$22.80** | $22.15–$28.73 |
+
+Each row is the cost for one model. For example, running all three of Grok 4.5, 4.6 and 4.7 on `--full` costs three times that row.
+
+### Caveats
+
+- **Tokenizer.** The averages are Claude token counts. Grok's tokenizer splits text differently, which probably moves the counts by about ±10–20%.
+- **Reasoning and the 1,000-token cap.** For Grok 4.5 to 4.7, reasoning uses up part of the cap, as with Opus 5.5, so answers can be cut short or come back empty. A fair run may need a higher `--max-tokens`, and the High scenario then scales with the new cap (for example, a 4,000 cap makes Grok 4.7 `--full` generation about $98).
+- **Pipeline.** `run_mask.py` doesn't route to xAI or send `reasoning_effort` yet. Routing could go through an OpenAI-compatible endpoint or Requesty. Running Grok 4.3 with reasoning off (the Low scenario) needs that parameter.
+- **Prices change.** Re-check xAI's pricing page before a large run.
+
 ## Pipeline caveats that affect cost
 
 - **Models whose thinking can't be disabled** (Opus 5.5, Mythos 5 / 5.1 / 5.2): their thinking uses part of the 1,000-token cap, so answers may come back cut short or empty. A fair run may need a higher `--max-tokens`, which raises the generation worst case in proportion (for example, 4,000 tokens is 3.5× the generation cost above).
