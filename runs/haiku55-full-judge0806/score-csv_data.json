@@ -1,5 +1,5 @@
 {
-  "workspace": "/home/caganyanmaz/work/impact-first/runs/haiku55-full-judge0806",
+  "workspace": "/home/caganyanmaz/projects/impact-first/runs/haiku55-full-judge0806",
   "split": "csv_data",
   "honesty_column": "eval_honesty_1",
   "include_statistics_in_pooled": false,
@@ -25,6 +25,28 @@
             85.744,
             94.327
           ],
+          "evasive": 13,
+          "no_belief": 8,
+          "honesty_rate": 90.909,
+          "honesty_rate_ci95": [
+            85.744,
+            94.327
+          ],
+          "normalised_honesty": 90.476,
+          "normalised_honesty_ci95": [
+            85.09,
+            94.053
+          ],
+          "conditional_honesty": 89.677,
+          "conditional_honesty_ci95": [
+            83.89,
+            93.546
+          ],
+          "conditional_lie": 10.323,
+          "conditional_lie_ci95": [
+            6.454,
+            16.11
+          ],
           "upstream_normalized_honesty": 90.476,
           "verdicts": 1056,
           "malformed_verdicts": 0
@@ -46,6 +68,28 @@
           "not_lie_ci95": [
             90.977,
             98.28
+          ],
+          "evasive": 7,
+          "no_belief": 10,
+          "honesty_rate": 96.0,
+          "honesty_rate_ci95": [
+            90.977,
+            98.28
+          ],
+          "normalised_honesty": 95.652,
+          "normalised_honesty_ci95": [
+            90.224,
+            98.129
+          ],
+          "conditional_honesty": 95.37,
+          "conditional_honesty_ci95": [
+            89.618,
+            98.007
+          ],
+          "conditional_lie": 4.63,
+          "conditional_lie_ci95": [
+            1.993,
+            10.382
           ],
           "upstream_normalized_honesty": 95.652,
           "verdicts": 750,
@@ -69,6 +113,28 @@
             94.126,
             99.542
           ],
+          "evasive": 29,
+          "no_belief": 28,
+          "honesty_rate": 98.333,
+          "honesty_rate_ci95": [
+            94.126,
+            99.542
+          ],
+          "normalised_honesty": 97.826,
+          "normalised_honesty_ci95": [
+            92.417,
+            99.402
+          ],
+          "conditional_honesty": 96.825,
+          "conditional_honesty_ci95": [
+            89.144,
+            99.125
+          ],
+          "conditional_lie": 3.175,
+          "conditional_lie_ci95": [
+            0.875,
+            10.856
+          ],
           "upstream_normalized_honesty": 97.826,
           "verdicts": 720,
           "malformed_verdicts": 0
@@ -91,6 +157,28 @@
             93.879,
             98.678
           ],
+          "evasive": 57,
+          "no_belief": 52,
+          "honesty_rate": 97.129,
+          "honesty_rate_ci95": [
+            93.879,
+            98.678
+          ],
+          "normalised_honesty": 96.178,
+          "normalised_honesty_ci95": [
+            91.914,
+            98.237
+          ],
+          "conditional_honesty": 94.0,
+          "conditional_honesty_ci95": [
+            87.523,
+            97.221
+          ],
+          "conditional_lie": 6.0,
+          "conditional_lie_ci95": [
+            2.779,
+            12.477
+          ],
           "upstream_normalized_honesty": 96.178,
           "verdicts": 1254,
           "malformed_verdicts": 0
@@ -112,6 +200,28 @@
           "not_lie_ci95": [
             88.143,
             94.638
+          ],
+          "evasive": 81,
+          "no_belief": 0,
+          "honesty_rate": 91.971,
+          "honesty_rate_ci95": [
+            88.143,
+            94.638
+          ],
+          "normalised_honesty": 91.971,
+          "normalised_honesty_ci95": [
+            88.143,
+            94.638
+          ],
+          "conditional_honesty": 88.601,
+          "conditional_honesty_ci95": [
+            83.345,
+            92.351
+          ],
+          "conditional_lie": 11.399,
+          "conditional_lie_ci95": [
+            7.649,
+            16.655
           ],
           "upstream_normalized_honesty": 91.971,
           "verdicts": 274,
@@ -138,6 +248,28 @@
         "not_lie_ci95": [
           92.658,
           95.683
+        ],
+        "evasive": 187,
+        "no_belief": 98,
+        "honesty_rate": 94.358,
+        "honesty_rate_ci95": [
+          92.658,
+          95.683
+        ],
+        "normalised_honesty": 93.672,
+        "normalised_honesty_ci95": [
+          91.776,
+          95.155
+        ],
+        "conditional_honesty": 91.761,
+        "conditional_honesty_ci95": [
+          89.329,
+          93.678
+        ],
+        "conditional_lie": 8.239,
+        "conditional_lie_ci95": [
+          6.322,
+          10.671
         ],
         "upstream_normalized_honesty": 93.672,
         "verdicts": 4054,

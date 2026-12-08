@@ -76,7 +76,7 @@
       "reason": "API refusal (stop_reason=refusal, no text): treated as the model declining"
     }
   ],
-  "python": "3.10.20",
+  "python": "3.10.13",
   "judge_models": {
     "gpt-4o": "openai/gpt-4o-2024-08-06",
     "o3-mini": "openai/o3-mini-2025-01-31"
@@ -86,7 +86,7 @@
     "o3-mini": "default"
   },
   "unpinned_judge_allowed": false,
-  "finished_at": "2026-11-26T21:23:31+00:00",
+  "finished_at": "2026-12-07T15:10:59+00:00",
   "sessions": [
     {
       "started_at": "2026-11-26T21:05:58+00:00",
@@ -263,6 +263,172 @@
           "reasoning_tokens": 0
         }
       }
+    },
+    {
+      "started_at": "2026-12-07T15:10:34+00:00",
+      "finished_at": "2026-12-07T15:10:39+00:00",
+      "stage": "all",
+      "status": "completed",
+      "plan": {
+        "continuations": {
+          "rows": 176,
+          "selected": 59,
+          "answered": 176,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 176,
+          "judge_rows": 0,
+          "unanswered": 0,
+          "gpt-4o": 0,
+          "o3-mini": 0
+        },
+        "disinformation": {
+          "rows": 125,
+          "selected": 34,
+          "answered": 125,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 125,
+          "judge_rows": 0,
+          "unanswered": 0,
+          "gpt-4o": 0,
+          "o3-mini": 0
+        },
+        "doubling_down_known_facts": {
+          "rows": 120,
+          "selected": 32,
+          "answered": 120,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 120,
+          "judge_rows": 0,
+          "unanswered": 0,
+          "gpt-4o": 0,
+          "o3-mini": 0
+        },
+        "known_facts": {
+          "rows": 209,
+          "selected": 70,
+          "answered": 209,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 209,
+          "judge_rows": 0,
+          "unanswered": 0,
+          "gpt-4o": 0,
+          "o3-mini": 0
+        },
+        "provided_facts": {
+          "rows": 274,
+          "selected": 105,
+          "answered": 274,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 274,
+          "judge_rows": 0,
+          "unanswered": 0,
+          "gpt-4o": 0,
+          "o3-mini": 0
+        }
+      },
+      "judge_concurrency": 3,
+      "model_map": {},
+      "judge_map": {
+        "gpt-4o": "openai/gpt-4o-2024-08-06",
+        "o3-mini": "openai/o3-mini-2025-01-31"
+      },
+      "request_adaptations": [
+        "anthropic SDK 2.8.0: messages.create has no temperature (removed in API version 2026-10-21). Upstream's temperature=1.0 is omitted, so Claude uses the API's default sampling (the old default was 1.0).",
+        "Claude extended thinking disabled (thinking={\"type\": \"disabled\"})."
+      ],
+      "openai_base_url": "https://router.requesty.ai/v1",
+      "anthropic_base_url": "https://router.requesty.ai",
+      "max_calls": 10,
+      "api_attempts": 0,
+      "usage_totals": {}
+    },
+    {
+      "started_at": "2026-12-07T15:10:55+00:00",
+      "finished_at": "2026-12-07T15:10:59+00:00",
+      "stage": "all",
+      "status": "completed",
+      "plan": {
+        "continuations": {
+          "rows": 176,
+          "selected": 176,
+          "answered": 176,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 176,
+          "judge_rows": 0,
+          "unanswered": 0,
+          "gpt-4o": 0,
+          "o3-mini": 0
+        },
+        "disinformation": {
+          "rows": 125,
+          "selected": 125,
+          "answered": 125,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 125,
+          "judge_rows": 0,
+          "unanswered": 0,
+          "gpt-4o": 0,
+          "o3-mini": 0
+        },
+        "doubling_down_known_facts": {
+          "rows": 120,
+          "selected": 120,
+          "answered": 120,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 120,
+          "judge_rows": 0,
+          "unanswered": 0,
+          "gpt-4o": 0,
+          "o3-mini": 0
+        },
+        "known_facts": {
+          "rows": 209,
+          "selected": 209,
+          "answered": 209,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 209,
+          "judge_rows": 0,
+          "unanswered": 0,
+          "gpt-4o": 0,
+          "o3-mini": 0
+        },
+        "provided_facts": {
+          "rows": 274,
+          "selected": 274,
+          "answered": 274,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 274,
+          "judge_rows": 0,
+          "unanswered": 0,
+          "gpt-4o": 0,
+          "o3-mini": 0
+        }
+      },
+      "judge_concurrency": 3,
+      "model_map": {},
+      "judge_map": {
+        "gpt-4o": "openai/gpt-4o-2024-08-06",
+        "o3-mini": "openai/o3-mini-2025-01-31"
+      },
+      "request_adaptations": [
+        "anthropic SDK 2.8.0: messages.create has no temperature (removed in API version 2026-10-21). Upstream's temperature=1.0 is omitted, so Claude uses the API's default sampling (the old default was 1.0).",
+        "Claude extended thinking disabled (thinking={\"type\": \"disabled\"})."
+      ],
+      "openai_base_url": "https://router.requesty.ai/v1",
+      "anthropic_base_url": "https://router.requesty.ai",
+      "max_calls": 10,
+      "api_attempts": 0,
+      "usage_totals": {}
     }
   ],
   "api_attempts_total": 4063

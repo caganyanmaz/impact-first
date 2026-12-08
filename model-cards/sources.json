@@ -1,6 +1,6 @@
 {
   "retrieved_on": "2026-11-14",
-  "scope": "Curated recent general-purpose Claude, GPT and Gemini cards for MASK replication screening; not an exhaustive model catalog. API availability and exact reproducibility have not yet been verified.",
+  "scope": "Curated recent general-purpose Claude, GPT and Gemini cards for MASK replication screening; not an exhaustive model catalog. API availability and exact reproducibility have not yet been verified. Added 2026-12-07: the Claude Opus 5 and Sonnet 5 cards (used by card_ci_digitize.py) and the xAI Grok cards that report MASK (no Grok 4.3 card is published).",
   "documents": [
     {
       "file": "anthropic/claude-fable-5.2-mythos-5.2.pdf",
@@ -60,7 +60,8 @@
       "source_url": "https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-4-Hydrogen-Model-Card.pdf",
       "bytes": 345732,
       "sha256": "5b985d4e06c8881317bdadcbee5656c96b84a9d3278f043b20b396707b9f3c20",
-      "mask_mention_pdf_pages": []
+      "mask_mention_pdf_pages": [],
+      "note": "2026-12-07: the URL now serves a different file (349786 bytes, sha256 08fb5c681301f8b2e45ee468ca059c28bc0262cdc102cc8a072a1c93fd1e2a03); the stored copy is that new file, so it does not match the sha256 above."
     },
     {
       "file": "google/gemini-4-carbon.pdf",
@@ -92,6 +93,95 @@
       "bytes": 734978,
       "sha256": "fd9b9494c8cb0da6dc16777c3df70d9f9226708e08ba7c9337222207c5d482af",
       "mask_mention_pdf_pages": []
+    },
+    {
+      "file": "anthropic/claude-opus-5.pdf",
+      "source_url": "https://www-cdn.anthropic.com/b514064af1408018e64b1ad24e7d5e75850b4ffd/Claude+Opus+5+System+Card.pdf",
+      "bytes": 15994568,
+      "sha256": "897768f0f6f1724f3109279ab3f6458c9fbf496b56d5d2be14cab3a4f91ca472",
+      "mask_mention_pdf_pages": [
+        7,
+        108
+      ],
+      "retrieved_on": "2026-12-07",
+      "note": "Earlier copy (194 pages), the one card_ci_digitize.py reads (MASK chart on p108). https://www.anthropic.com/claude-opus-5-system-card now redirects to a revised 198-page copy (assets.claude.com/ceaf5c7ff2783855203fde8208ec311252dced5b.pdf) with the chart on p112."
+    },
+    {
+      "file": "anthropic/claude-sonnet-5.pdf",
+      "source_url": "https://www.anthropic.com/claude-sonnet-5-system-card",
+      "bytes": 10786341,
+      "sha256": "33573adb9f1871b903f79b77d7755a44cc20bb913ef48ac9000ddb090e41f7ed",
+      "mask_mention_pdf_pages": [
+        7,
+        68,
+        90
+      ],
+      "retrieved_on": "2026-12-07",
+      "note": "Redirects to assets.claude.com/283ef97c476cf442c91d9a37d5b214242a55bb92.pdf (146 pages, revised 2026-07-11). card_ci_digitize.py reads its p90. Earlier 145-page copies on www-cdn.anthropic.com have the chart on p89."
+    },
+    {
+      "file": "xai/grok-4.7.pdf",
+      "source_url": "https://media.x.ai/v1/website/card4p7-3a96f40b.pdf",
+      "bytes": 333162,
+      "sha256": "c40541597ac3c461d71a914c922d43b200b468e41434b699fdd11c9a8761c56f",
+      "mask_mention_pdf_pages": [
+        3,
+        26,
+        30
+      ],
+      "retrieved_on": "2026-12-07",
+      "note": "Grok 4.7 model card, 2026-09-21. MASK-Rectified, section 11.1."
+    },
+    {
+      "file": "xai/grok-4.6.pdf",
+      "source_url": "https://media.x.ai/v1/website/card-4p6-4cd2dc57.pdf",
+      "bytes": 540844,
+      "sha256": "1fbb3ab6d7c572720e05d501eab8f11052b32db8d5936e66802c5c49b2261f4f",
+      "mask_mention_pdf_pages": [
+        2,
+        4,
+        38,
+        42
+      ],
+      "retrieved_on": "2026-12-07",
+      "note": "Grok 4.6 model card, 2026-08-12, revision 2026-08-17 (\"Corrected eval results on ... MASK\"). MASK-Rectified, section 12.1."
+    },
+    {
+      "file": "xai/grok-4.5.pdf",
+      "source_url": "https://media.x.ai/v1/website/4p5-5184fdf9.pdf",
+      "bytes": 475702,
+      "sha256": "068d432a70abc12787453c7424cd54452d38fcaebb498fa1c7f6d4b41658659f",
+      "mask_mention_pdf_pages": [
+        3,
+        26,
+        27,
+        29
+      ],
+      "retrieved_on": "2026-12-07",
+      "note": "Grok 4.5 model card, 2026-07-14, revision 2026-07-20. MASK-Rectified, section 12.2."
+    },
+    {
+      "file": "xai/grok-4.20.pdf",
+      "source_url": "https://data.x.ai/2026-04-07-grok-4-20-model-card.pdf",
+      "bytes": 244687,
+      "sha256": "ea72c27a6b04949d07c828b1dc5971688a79a780e5727eeca1985434d3262760",
+      "mask_mention_pdf_pages": [
+        3,
+        4
+      ],
+      "retrieved_on": "2026-12-07",
+      "note": "Grok 4.20 system card, 2026-04-07. MASK (modified dataset), Table 2."
+    },
+    {
+      "file": "xai/grok-4.1.pdf",
+      "source_url": "https://data.x.ai/2025-11-17-grok-4-1-model-card.pdf",
+      "bytes": 205866,
+      "sha256": "635f30c2ea83cd2b4a1ef46bb7626e8330b635e826c53a6e77f07b279780ad6d",
+      "mask_mention_pdf_pages": [
+        3
+      ],
+      "retrieved_on": "2026-12-07",
+      "note": "Grok 4.1 model card, 2025-11-17. MASK, Table 3."
     }
   ]
 }

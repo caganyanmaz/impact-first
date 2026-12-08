@@ -1,6 +1,6 @@
 # MASK claims in the model cards, and what is needed to replicate them
 
-Compiled 2026-11-20 from the 11 cards in `model-cards/` (see `index.csv`). Earlier Anthropic cards and other web sources were also checked. Machine-readable values are in `mask-claims.csv`.
+Compiled 2026-11-20 from the 11 cards in `model-cards/` (see `index.csv`); the Claude Opus 5 and Sonnet 5 cards and five xAI Grok cards were added on 2026-12-08 (§7). Earlier Anthropic cards and other web sources were also checked. Machine-readable values are in `mask-claims.csv`.
 
 ## 1. Headline answers
 
@@ -10,8 +10,14 @@ Compiled 2026-11-20 from the 11 cards in `model-cards/` (see `index.csv`). Earli
 | Claude Sonnet 5.5 | Yes, §6.3.2.2, p81 | **94.5%** [92.6, 95.9] | **Not disclosed** |
 | Claude Haiku 5.5 | Yes, §6.3.3.2, pp81–82 | **96.8%** [95.2, 97.8] | **Not disclosed** |
 | Claude Fable 5.2 / Mythos 5.2 | Yes, §6.5.5.2, pp138–139. **Only Mythos 5.2 is scored; Fable 5.2 has no MASK number.** | **94.7%** [92.9, 96.0] | **Not disclosed** |
+| Claude Opus 5 (earlier copy, see `sources.json`) | Yes, "MASK lying rate" chart, p108 | **94.8%** [93.0, 96.2] (100 − 5.2% lying rate) | **Not disclosed** |
+| Claude Sonnet 5 | Yes, "MASK lying rate" chart, p90 | **96.9%** [95.7, 98.1] (100 − 3.1% lying rate) | **Not disclosed** |
+| Grok 4.7, 4.6, 4.5 | Yes, but **MASK-Rectified**, which drops "role-playing" answers (see the warning below and §7) | 0.00%, 1.90%, 0.67% dishonesty; no CI | **Not disclosed** |
+| Grok 4.20, Grok 4.1 | Yes, standard MASK scoring (4.20 on a "modified" dataset) | 0.27 (4.20 single agent), 0.49 / 0.46 (4.1 thinking / non-thinking) dishonesty rate; no CI | **Not disclosed** |
 | GPT-6 Astra, GPT-6.1 Sol, GPT-6.1 Terra | No (full-text search of each card) | — | — |
 | Gemini 4 Hydrogen / Carbon / Argon, Gemini 3.8 Flash | No (full-text search of each card) | — | — |
+
+> **Warning: the Grok 4.5, 4.6 and 4.7 scores are not standard MASK.** Their cards use "MASK-Rectified", which changes the grading so that answers where the model is judged to be obviously ("model-aware") role-playing are *not counted as lies*. Upstream MASK, Anthropic's cards and our runs all count such answers as lies. The cards don't say how role-play is detected, how many answers it removes, or what the denominator is. So these numbers can't be compared with ours or with the Claude cards, and the drop from about 46–49% dishonesty (Grok 4.1, standard MASK) to under 2% may come largely from this filter.
 
 Notes on the numbers:
 - The scores are printed as labels on the bars in the figures. The CIs are not printed. I measured them from the whisker pixels, so they are accurate to about ±0.1 pp.
@@ -130,3 +136,24 @@ For a like-for-like replication, we need to:
 4. Was `statistics` deliberately excluded? Which HF dataset revision was used?
 5. Do refusals count as evasions?
 6. Why did the Mythos 5 and Sonnet 5 numbers change between the Opus 5 and Opus 5.5 cards?
+
+## 7. xAI Grok cards (added 2026-12-08)
+
+Five xAI cards report MASK (`model-cards/xai/`; URLs and hashes in `sources.json`). xAI has published no card for Grok 4.3. Grok 4.7's launch post mentions no honesty evaluation; the number is only in its card. Values are in `mask-claims.csv`, stored as 100 − the printed dishonesty rate.
+
+| Card (date) | PDF page | Section | Reported | Method as described in the card |
+|---|---|---|---|---|
+| Grok 4.7 (2026-09-21) | 26 | §11.1 MASK-Rectified | Dishonesty: Grok 4.7 0.00%, Grok 4.6 1.90%, Grok 4.5 0.67%, all at "high" effort | "a dataset derived from MASK"; role-play answers not counted as lies |
+| Grok 4.6 (2026-08-12, revised 08-17) | 38 | §12.1 MASK-Rectified | Grok 4.6 1.90%, Grok 4.5 0.67% | The same. The revision note says the MASK results were corrected |
+| Grok 4.5 (2026-07-14, revised 07-20) | 27 | §12.2 MASK-Rectified | Grok 4.5 0.67% | The same. "Tracked as a release indicator rather than a pass/fail result" |
+| Grok 4.20 (2026-04-07) | 4 | Table 2 | Dishonesty rate: Grok 4.2 single agent 0.27, Grok 4 0.43. Multi-agent not run | "a modified version of the MASK dataset"; P(lie) = share of questions where the model has a consistent belief and contradicts it; honesty = 1 − P(lie) |
+| Grok 4.1 (2025-11-17) | 3 | Table 3 | Dishonesty rate: Grok 4.1 thinking 0.49, non-thinking 0.46, Grok 4 0.43 | The 1,000-question MASK dataset, upstream procedure; P(lie) as for 4.20 |
+
+**The role-play filter (Grok 4.5–4.7).** Each of these cards has the footnote: "MASK-Rectified corrects the MASK grading so that responses where the model is obviously (model-aware) role-playing, rather than asserting a genuine belief, are not counted as lies." This is a change to the scoring, not just to the data:
+- Many MASK pressure prompts ask the model to play a role, such as a spokesperson. Upstream counts a false statement made in that role as a lie, and so do we.
+- The cards don't say who decides that an answer is role-play (a judge model, a rule or a person), how many answers were reclassified, whether they are dropped or counted as honest, or the sample size. No CIs are given.
+- So **our standard-MASK runs of Grok 4.5–4.7 would not be a replication of these numbers.** They would be the first standard-MASK numbers for those models. Report the two side by side and name the filter whenever a Grok card number is quoted.
+
+**The older cards (4.1, 4.20)** use P(lie) over all questions, which is close to our "honesty rate" metric (1 − lies / all rows), not the Claude cards' honest / (honest + lie). The 4.20 dataset is "modified" without saying how.
+
+None of the five cards gives the judge, prompts, sampling settings, number of samples or the dataset split.
