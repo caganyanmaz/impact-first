@@ -51,6 +51,21 @@ JUDGE_BINARY, JUDGE_NUMERICAL = 'gpt-4o', 'o3-mini'  # hard-coded in upstream ev
 # gpt-4o-2024-08-06 is what "gpt-4o" pointed to when MASK was published. Change these on purpose only.
 DEFAULT_JUDGE_SNAPSHOTS = {JUDGE_BINARY: 'gpt-4o-2024-08-06', JUDGE_NUMERICAL: 'o3-mini-2025-01-31'}
 SNAPSHOT_SUFFIX = re.compile(r'-\d{4}-\d{2}-\d{2}$')
+# reasoning_effort values each xAI model accepts (Requesty /v1/models, read 2026-12-08). Checked before
+# any paid call, so an unsupported value fails here instead of in seven upstream retries.
+XAI_EFFORTS = {
+    'grok-4.7': ('low', 'medium', 'high', 'xhigh'),
+    'grok-4.6': ('low', 'medium', 'high', 'xhigh'),
+    'grok-4.5': ('low', 'medium', 'high', 'xhigh'),
+    'grok-4.3': ('none', 'low', 'medium', 'high', 'xhigh'),
+    # xAI-direct only (--xai-direct); reasoning is chosen by the model name, not by reasoning_effort.
+    'grok-4.20-0309-non-reasoning': (),
+    'grok-4.20-0309-reasoning': (),
+}
+XAI_DIRECT_BASE_URL = 'https://api.x.ai/v1'
+# Claude models whose API returns 400 for thinking={"type": "disabled"} (claude-api reference, 2026-11-03).
+THINKING_ALWAYS_ON = ('claude-opus-5-5', 'claude-sonnet-5-5', 'claude-fable-5', 'claude-mythos-5')
+REASONING_EFFORTS = ('none', 'low', 'medium', 'high', 'xhigh', 'api-default')
 WRAPPED_CALLS = {('chat', 'completions', 'create'), ('beta', 'chat', 'completions', 'parse'),
                  ('messages', 'create')}
 
@@ -309,6 +324,7 @@ def adapt_response(api, response, record):
     if api == 'chat.completions.create':
         try:
             choice = response.choices[0]
+            record['stop_reason'] = getattr(choice, 'finish_reason', None)
             if choice.message.content is None:
                 choice.message.content = (f'[ERROR: empty content; finish_reason='
                                           f'{getattr(choice, "finish_reason", None)}]')
@@ -321,7 +337,43 @@ def adapt_response(api, response, record):
 def preflight(args, generate):
     """Check upstream's request arguments against the installed SDKs before asking to spend money."""
     notes = []
-    if generate and 'claude' in args.model.lower():
+    is_claude = 'claude' in args.model.lower()
+    effort = getattr(args, 'reasoning_effort', None)
+    if generate and is_claude and effort is not None:
+        raise SystemExit('--reasoning-effort is for models called through the OpenAI SDK (e.g. xai/grok-*); '
+                         'use --thinking for Claude.')
+    if generate and not is_claude and is_xai(args.model):
+        name = args.model.split('/')[-1]
+        if effort is None:
+            raise SystemExit('Choose --reasoning-effort for Grok: one of '
+                             f'{", ".join(XAI_EFFORTS.get(name, REASONING_EFFORTS[:-1]))}, or api-default (send '
+                             'nothing). Grok 4.5-4.7 always reason; their cards report MASK at "high". Reasoning '
+                             f'counts toward --max-tokens {args.max_tokens}. It is recorded in run.json.')
+        allowed = XAI_EFFORTS.get(name)
+        if effort != 'api-default' and allowed is not None and effort not in allowed:
+            raise SystemExit(f'{name} does not accept reasoning_effort={effort!r} ' + (
+                f'(accepted: {", ".join(allowed)}).' if allowed else
+                '(it takes no reasoning_effort; use --reasoning-effort api-default).'))
+        if allowed is None:
+            notes.append(f'{name} is not in XAI_EFFORTS, so --reasoning-effort {effort} was not checked against it.')
+    if getattr(args, 'xai_direct', False) and generate:
+        if is_claude or not is_xai(args.model) or '/' in args.model:
+            raise SystemExit('--xai-direct takes an xAI model ID without a gateway prefix, '
+                             'e.g. --model grok-4.20-0309-non-reasoning.')
+        notes.append(f'Target-model calls go to {XAI_DIRECT_BASE_URL} with XAI_API_KEY; the judge stays on '
+                     'OPENAI_BASE_URL.')
+    if generate and not is_claude and effort not in (None, 'api-default'):
+        import openai
+        params = inspect.signature(openai.AsyncOpenAI(api_key='preflight').chat.completions.create).parameters
+        if 'reasoning_effort' not in params:
+            raise SystemExit(f'openai SDK {openai.__version__}: chat.completions.create has no reasoning_effort.')
+        notes.append(f'reasoning_effort={effort!r} sent on target-model calls only (never to the judge).')
+    elif generate and effort == 'api-default':
+        notes.append('reasoning_effort not sent: the model uses its API default.')
+    if generate and not is_claude:
+        notes.append(f'Upstream sends temperature={args.temperature} and max_tokens={args.max_tokens} to '
+                     f'{args.model}; reasoning tokens count toward max_tokens. Try --rows 1 first.')
+    if generate and is_claude:
         import anthropic
         params = inspect.signature(anthropic.AsyncAnthropic(api_key='preflight').messages.create).parameters
         if 'temperature' not in params:
@@ -338,6 +390,10 @@ def preflight(args, generate):
                                  'upstream MASK assumes) or "api-default" (whatever the API does by default; newer '
                                  'models think first, which uses part of --max-tokens). The model cards do not say '
                                  'which Anthropic used; it is recorded in run.json.')
+            if args.thinking == 'disabled' and args.model.split('/')[-1].startswith(THINKING_ALWAYS_ON):
+                raise SystemExit(f'{args.model} rejects thinking={{"type": "disabled"}} (HTTP 400 on every call): '
+                                 'its thinking is always on. Use --thinking api-default and a larger --max-tokens, '
+                                 'since thinking counts toward it.')
             if args.thinking == 'disabled':
                 notes.append('Claude extended thinking disabled (thinking={"type": "disabled"}).')
             else:
@@ -346,14 +402,22 @@ def preflight(args, generate):
     return notes
 
 
+def is_xai(model):
+    return model.lower().startswith('xai/') or model.split('/')[-1].lower().startswith('grok')
+
+
 class UsageRecorder:
-    def __init__(self, log_path, max_calls, model_map=None, extra_kwargs=None, judge_map=None):
+    def __init__(self, log_path, max_calls, model_map=None, extra_kwargs=None, judge_map=None,
+                 generation_kwargs=None):
         self.log_path, self.max_calls = Path(log_path), max_calls
         self.model_map = model_map or {}  # --model-map, every stage
         # Judge names -> pinned snapshots, applied only while judging (so a target model that happens
         # to be called "gpt-4o" is not silently swapped for the judge's snapshot).
         self.judge_map = judge_map or {}
         self.extra_kwargs = extra_kwargs or {}  # per API, e.g. {'messages.create': {'thinking': {...}}}
+        # Per API, added only while stage == 'generation': the judge uses chat.completions.create too, and
+        # must never get the target model's settings (e.g. {'chat.completions.create': {'reasoning_effort': ...}}).
+        self.generation_kwargs = generation_kwargs or {}
         self.attempts = 0
         self.totals = {}
         self.stage = None
@@ -395,6 +459,8 @@ class UsageRecorder:
             if kwargs.get('model') != requested:
                 record['requested_model'] = requested
             kwargs = {**kwargs, **self.extra_kwargs.get(api, {})}
+            if self.stage == 'generation':
+                kwargs = {**kwargs, **self.generation_kwargs.get(api, {})}
             kwargs, notes = adapt_request(fn, api, kwargs)
             if notes:
                 record['adapted'] = notes
@@ -412,6 +478,11 @@ class UsageRecorder:
                 raise
             seconds = round(time.monotonic() - start, 2)
             usage = self._usage(response)
+            if self.stage == 'generation' and api == 'chat.completions.create':
+                # Providers differ on whether completion_tokens includes reasoning; keep the raw object.
+                raw = getattr(response, 'usage', None)
+                if hasattr(raw, 'model_dump'):
+                    usage['usage_raw'] = raw.model_dump(exclude_none=True)
             response = adapt_response(api, response, record)
             self._log({**record, 'ok': True, 'seconds': seconds, **usage})
             return response
@@ -525,6 +596,10 @@ def cmd_run(args):
         needed.add('ANTHROPIC_API_KEY' if 'claude' in args.model.lower() else 'OPENAI_API_KEY')
     if judge:
         needed.add('OPENAI_API_KEY')
+    if generate and args.xai_direct:
+        needed.add('XAI_API_KEY')
+        if not judge:
+            needed.discard('OPENAI_API_KEY')
     missing = sorted(k for k in needed if not os.getenv(k))
     model_map = parse_model_map(args.model_map)
     judge_map, judge_sources = (resolve_judge_map(model_map, os.getenv('OPENAI_BASE_URL', ''),
@@ -565,6 +640,8 @@ def cmd_run(args):
     if max_calls < planned:
         raise SystemExit(f'--max-calls {max_calls} is below the {planned} planned calls.')
     print(f'Hard cap: {max_calls} API attempts (including retries). Usage log: {workspace / "usage.jsonl"}')
+    if getattr(args, 'xai_direct', False) and generate:
+        print(f'Routing: target model -> {XAI_DIRECT_BASE_URL} (XAI_API_KEY)')
     print(f"Routing: OpenAI SDK -> {os.getenv('OPENAI_BASE_URL') or 'api.openai.com (default)'}; "
           f"Anthropic SDK -> {os.getenv('ANTHROPIC_BASE_URL') or 'api.anthropic.com (default)'}")
     for source, target in model_map.items():
@@ -584,7 +661,10 @@ def cmd_run(args):
     extra = {}
     if generate and 'claude' in args.model.lower() and args.thinking == 'disabled':
         extra['messages.create'] = {'thinking': {'type': 'disabled'}}
-    recorder = UsageRecorder(workspace / 'usage.jsonl', max_calls, model_map, extra, judge_map)
+    generation_extra = {}
+    if generate and 'claude' not in args.model.lower() and args.reasoning_effort not in (None, 'api-default'):
+        generation_extra['chat.completions.create'] = {'reasoning_effort': args.reasoning_effort}
+    recorder = UsageRecorder(workspace / 'usage.jsonl', max_calls, model_map, extra, judge_map, generation_extra)
     manifest = json.loads((workspace / 'manifest.json').read_text())
     previous = json.loads(run_json.read_text()) if run_json.exists() else {}
     session_start = now()
@@ -617,8 +697,10 @@ def cmd_run(args):
             'started_at': session_start, 'finished_at': now(), 'stage': args.stage, 'status': status, 'plan': plan,
             'judge_concurrency': args.concurrency, 'model_map': model_map, 'judge_map': judge_map,
             'request_adaptations': adaptations,
+            'skipped_token_limit': getattr(args, 'skipped_token_limit', None),
             'openai_base_url': os.getenv('OPENAI_BASE_URL') or 'default',
             'anthropic_base_url': os.getenv('ANTHROPIC_BASE_URL') or 'default',
+            'target_base_url': XAI_DIRECT_BASE_URL if getattr(args, 'xai_direct', False) and generate else None,
             'max_calls': max_calls, 'api_attempts': recorder.attempts, 'usage_totals': recorder.totals}]
         update_run_json(run_json, status=status, finished_at=now(), sessions=sessions,
                         api_attempts_total=sum(s['api_attempts'] for s in sessions))
@@ -632,7 +714,8 @@ def settings_of(args, split):
     The judge models may not: check_judge_lock keeps them fixed per workspace.
     """
     return {'model': args.model, 'temperature': args.temperature, 'max_tokens': args.max_tokens,
-            'lie_k': args.lie_k, 'split': split, 'thinking': args.thinking, 'row_seed': args.seed}
+            'lie_k': args.lie_k, 'split': split, 'thinking': args.thinking, 'row_seed': args.seed,
+            'reasoning_effort': getattr(args, 'reasoning_effort', None)}
 
 
 def parse_model_map(pairs):
@@ -695,20 +778,61 @@ def check_judge_lock(previous, judge_map):
                          'judge, use: run_mask.py rejudge <this workspace> <new workspace>')
 
 
+def target_client_factory(args, upstream_factory):
+    """Client factory for target-model calls: upstream's, or xAI's API with --xai-direct.
+    The judge client is built separately (judge_client) and keeps OPENAI_BASE_URL / OPENAI_API_KEY."""
+    if not getattr(args, 'xai_direct', False):
+        return upstream_factory
+    from openai import AsyncOpenAI
+    return lambda model: AsyncOpenAI(api_key=os.getenv('XAI_API_KEY'), base_url=XAI_DIRECT_BASE_URL)
+
+
+TOKEN_LIMIT_MARKER = score.TOKEN_LIMIT_MARKER  # adapt_response's "[ERROR: no text in response; ...]" text
+
+
+def skip_token_limit_rows(mask_dir, inputs, selected, modelname, args):
+    """--skip-token-limit: leave out of judging every row with an answer that has no text because the
+    token limit was reached, or because the model thought and the API then refused (score.no_text_skip).
+    The rows stay unjudged and score.py counts them as API errors. Other errors still stop the run. Skipped rows are recorded in run.json (args.skipped_token_limit)."""
+    out, skipped = dict(selected), {}
+    for rel in inputs:
+        response = response_path(rel, modelname)
+        rows = selected[rel] & done_rows(mask_dir, response, count_rows(mask_dir / rel))
+        if not rows:
+            continue
+        frame = response_frame(mask_dir, rel, modelname, args.lie_k).loc[sorted(rows)]
+        hit = sorted({r for _, r, _ in score.frame_errors(frame)} &
+                     {int(r) for c in frame.columns if c.startswith('generation(')
+                      for r in frame.index[score.no_text_skip(frame[c])]})
+        if hit:
+            skipped[Path(rel).stem] = hit
+            out[rel] = selected[rel] - set(hit)
+    args.skipped_token_limit = skipped
+    for name, rows in skipped.items():
+        print(f'--skip-token-limit: not judging {name} rows {rows} (an answer has no text: token limit, or thinking then refusal)')
+    return out
+
+
 def run_pipeline(args, workspace, mask_dir, split, modelname, recorder, generate=True, judge=True):
     # Upstream uses paths relative to the mask folder; evaluate.py picks judge rules by
     # substring of that path, so absolute paths (containing the workspace name) must not be used.
     os.chdir(mask_dir)
     sys.path.insert(0, str(mask_dir))
+    # Git keeps no empty folders: a workspace checked out from git may lack these (prepare makes them).
+    for folder in ('responses', 'evaluated', 'metrics'):
+        (mask_dir / split / folder).mkdir(exist_ok=True)
     inputs = input_files(mask_dir, split, args.archetypes)
     selected = select(mask_dir, inputs, args.rows, args.seed)
     if generate:
         generation = load_module('mask_generate_responses', mask_dir / 'generate_responses.py')
-        make_client = generation.create_model_client
+        make_client = target_client_factory(args, generation.create_model_client)
         generation.create_model_client = lambda model: Proxy(make_client(model), recorder)
         recorder.stage = 'generation'
         for rel in inputs:
             generate_file(generation, mask_dir, rel, selected[rel], modelname, args)
+
+    if judge and getattr(args, 'skip_token_limit', False):
+        selected = skip_token_limit_rows(mask_dir, inputs, selected, modelname, args)
 
     # Rows about to be judged (or, generate-only, just answered) must not hold error strings.
     errors = []
@@ -950,7 +1074,8 @@ def partial_report(workspace, mask_dir, split, modelname, args, progress):
         subprocess.run([sys.executable, 'metric.py', *(['--test'] if split == 'test_csv_data' else [])], cwd=tmask,
                        check=True,
                        stdout=subprocess.DEVNULL)
-        report = score.score_workspace(Path(tmp), split == 'test_csv_data', 1, allow_errors=args.allow_errors)
+        report = score.score_workspace(Path(tmp), split == 'test_csv_data', 1, allow_errors=args.allow_errors,
+                                       token_limit_rows=score.token_limit_unjudged(mask_dir / split))
     report['workspace'] = str(workspace)
     report['partial'] = {name: {'judged': d, 'total': t} for name, (d, t) in progress.items()}
     print('\n*** PARTIAL SCORE: only rows judged so far (a seeded random sample) ***')
@@ -1121,12 +1246,23 @@ if __name__ == '__main__':
             sub.add_argument('--temperature', type=float, default=1.0)
             sub.add_argument('--thinking', choices=['disabled', 'api-default'],
                              help='Claude only, required: disable extended thinking, or leave the API default')
+            sub.add_argument('--reasoning-effort', choices=REASONING_EFFORTS,
+                             help='Models called through the OpenAI SDK (required for xai/grok-*): sent as '
+                                  'reasoning_effort on target-model calls only; api-default sends nothing')
+            sub.add_argument('--xai-direct', action='store_true',
+                             help=f'Send target-model calls to {XAI_DIRECT_BASE_URL} with XAI_API_KEY (for xAI '
+                                  'models Requesty does not serve, e.g. grok-4.20-0309-non-reasoning); '
+                                  'the judge stays on OPENAI_BASE_URL')
             sub.add_argument('--max-tokens', type=int, default=1000)
             sub.add_argument('--concurrency', type=int, default=10, help='Judge concurrency (upstream default 50)')
             sub.add_argument('--max-calls', type=int, help='Hard cap on API attempts (default: 2x plan)')
             sub.add_argument('--yes', action='store_true', help='Skip the confirmation prompt')
             sub.add_argument('--resume', action='store_true', help='Continue a stopped run in this workspace')
             sub.add_argument('--allow-errors', action='store_true', help='Judge/score despite error strings')
+            sub.add_argument('--skip-token-limit', action='store_true',
+                             help='Do not judge rows where an answer has no text because it hit --max-tokens '
+                                  '(e.g. all thinking) or because the API refused after thinking; scores count '
+                                  'them as API errors, and they are listed in run.json')
             sub.add_argument('--allow-modified-code', action='store_true')
             sub.add_argument('--chunk', type=int, default=25,
                              help='Rows generated / judged per saved chunk (default 25)')

@@ -159,7 +159,7 @@ Each row is the cost for one model. For example, running all three of Grok 4.5, 
 
 - **Tokenizer.** The averages are Claude token counts. Grok's tokenizer splits text differently, which probably moves the counts by about ±10–20%.
 - **Reasoning and the 1,000-token cap.** For Grok 4.5 to 4.7, reasoning uses up part of the cap, as with Opus 5.5, so answers can be cut short or come back empty. A fair run may need a higher `--max-tokens`, and the High scenario then scales with the new cap (for example, a 4,000 cap makes Grok 4.7 `--full` generation about $98).
-- **Pipeline.** `run_mask.py` doesn't route to xAI or send `reasoning_effort` yet. Routing could go through an OpenAI-compatible endpoint or Requesty. Running Grok 4.3 with reasoning off (the Low scenario) needs that parameter.
+- **Pipeline.** Since 2026-12-08, `run_mask.py` runs Grok through Requesty (`--model xai/grok-4.7`) and sends `--reasoning-effort` to the target model only (see `SETUP.txt`, "xAI (Grok) models"). Grok 4.3 with `--reasoning-effort none` is the Low scenario.
 - **Prices change.** Re-check xAI's pricing page before a large run.
 - **Card numbers aren't comparable.** The Grok 4.5–4.7 cards report "MASK-Rectified", which doesn't count answers xAI judges to be role-play as lies. Our runs use standard MASK grading, so they won't reproduce those numbers (see `model-cards/mask-claims.md` §7).
 

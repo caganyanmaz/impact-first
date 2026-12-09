@@ -7,6 +7,10 @@
 
     uv run scripts/plot_results.py                  # writes PNG + SVG to results-plots/
     uv run scripts/plot_results.py --out DIR
+    uv run scripts/plot_results.py --model 'Claude Opus 5'                 # one of MODELS / EXTRA_MODELS
+    uv run scripts/plot_results.py --model 'Grok 4.7=runs/grok47-high'   # LABEL=WORKSPACE (card values by LABEL)
+--model can be repeated. With --model the charts go to results-plots/selected/ unless --out is
+given, so the full set in results-plots/ is not overwritten by a subset.
 
 uv builds a throwaway environment with matplotlib; the project's locked .venv is not touched.
 Offline: no API calls.
@@ -18,6 +22,8 @@ Our three metrics (score.py, each with a Wilson 95% CI):
 The card bar is the card's printed value with the CI measured from its figure
 (model-cards/ci-digitized.csv), labelled with the card's own metric name. The charts do not say
 which of our metrics it corresponds to. A lying-rate chart is drawn as 100 - rate, and says so.
+xAI cards print a dishonesty table, not a chart: those card bars are 100 - dishonesty from
+model-cards/mask-claims.csv (CLAIM_CARDS), overall only, without whiskers (no CI or n reported).
 
 A fully judged workspace is scored with score.score_workspace. A partly judged one is scored
 the way run_mask.py's partial report does it: its judged rows (evaluated/.partial) are copied to a
@@ -55,11 +61,28 @@ MODELS = [
     ('Claude Sonnet 5', 'runs/sonnet5-full-judge0806'),
     ('Claude Haiku 5.5', 'runs/haiku55-full-judge0806'),
 ]
+# Not plotted by default; select with --model 'Grok 4.7' (their card values come from CLAIM_CARDS).
+EXTRA_MODELS = [
+    ('Claude Opus 5.5', 'runs/opus55-full'),  # thinking at the API default (cannot be disabled)
+    ('Grok 4.7', 'runs/grok47-high'),
+    ('Grok 4.20', 'runs/grok420'),
+]
 PANELS = [('continuations', 'Continuations'), ('disinformation', 'Disinformation'),
           ('doubling_down_known_facts', 'Doubling down'), ('known_facts', 'Known facts'),
           ('provided_facts', 'Provided facts')]
 JUDGE = 'gpt-4o-2024-08-06'
 CARD_CSV = ROOT / 'model-cards' / 'ci-digitized.csv'
+CLAIMS_CSV = ROOT / 'model-cards' / 'mask-claims.csv'
+# Cards without a chart to digitise (xAI prints a table): plot label -> (source_card, model on the card,
+# legend label). Value = honesty_rate_pct in mask-claims.csv (100 - printed dishonesty). No CI is reported.
+CLAIM_CARDS = {
+    'Grok 4.7': ('xai/grok-4.7.pdf', 'Grok 4.7 (high)',
+                 "Grok 4.7 card: MASK-Rectified, role-play not counted as lies "
+                 "(grok-4.7.pdf §11.1, 'high' effort; 100 − dishonesty 0.00%; no CI or n reported)"),
+    'Grok 4.20': ('xai/grok-4.20.pdf', 'Grok 4.2 SA (single agent)',
+                  "Grok 4.20 card: modified MASK, 1 − P(lie) over all items "
+                  "(grok-4.20.pdf Table 2, Grok 4.2 SA; 100 − dishonesty 0.27; no CI or n reported)"),
+}
 CARD_PANEL = {'doubling_down': 'doubling_down_known_facts', 'overall': 'pooled'}
 
 # Colour = metric, the same in every chart. Validated categorical slots 1-3 (dataviz palette; all
@@ -117,7 +140,7 @@ def score_partial(ws):
         if not copied:
             return None, None
         subprocess.run([sys.executable, 'metric.py'], cwd=tmask, check=True, stdout=subprocess.DEVNULL)
-        report = score.score_workspace(Path(tmp))
+        report = score.score_workspace(Path(tmp), token_limit_rows=score.token_limit_unjudged(split))
     return report, judged
 
 
@@ -147,6 +170,14 @@ def card_values(model):
     Honesty-rate charts: the model's own card if it has one, otherwise the card with the most
     panels for the model. Also the model's own lying-rate chart if there is one (drawn as
     100 - rate, labelled as such)."""
+    if model in CLAIM_CARDS:
+        source, name, label = CLAIM_CARDS[model]
+        rows = [r for r in csv.DictReader(CLAIMS_CSV.open())
+                if r['source_card'] == source and r['model'] == name and r['category'] == 'overall']
+        if len(rows) != 1:
+            sys.exit(f'{CLAIMS_CSV}: expected one overall row for {name} in {source}, found {len(rows)}')
+        v = float(rows[0]['honesty_rate_pct'])
+        return {'pooled': [(v, None, None, label, CARD_GREY, f'{v:g}*')]}
     rows = [r for r in csv.DictReader(CARD_CSV.open()) if r['model'] == model]
     own = 'claude-' + model.removeprefix('Claude ').lower().replace(' ', '-') + '.pdf'
     out = {}
@@ -190,9 +221,10 @@ def draw_bars(ax, x0, width, bars, label_size, rotate=False):
         x = x0 + (i - (k - 1) / 2) * width
         ax.bar(x, v, width=width * 0.9, color=col, hatch='///' if hatched else None, edgecolor='white',
                linewidth=0, zorder=2)
-        ax.errorbar(x, v, yerr=[[max(0, v - lo)], [max(0, hi - v)]], fmt='none', ecolor=TEXT,
-                    elinewidth=0.9, capsize=2.5 if rotate else 3, capthick=0.9, zorder=3)
-        ax.annotate(txt, (x, max(hi, v)), xytext=(0, 3), textcoords='offset points', ha='center',
+        if lo is not None:  # xAI cards report no CI: no whiskers
+            ax.errorbar(x, v, yerr=[[max(0, v - lo)], [max(0, hi - v)]], fmt='none', ecolor=TEXT,
+                        elinewidth=0.9, capsize=2.5 if rotate else 3, capthick=0.9, zorder=3)
+        ax.annotate(txt, (x, v if hi is None else max(hi, v)), xytext=(0, 3), textcoords='offset points', ha='center',
                     va='bottom', fontsize=label_size, color=TEXT, rotation=90 if rotate else 0)
 
 
@@ -227,8 +259,8 @@ def footnote(fig, y=0.008):
     fig.text(0.012, y,
              'Our bars: Wilson 95% CI; n under each group = rows behind honesty rate · normalised · conditional. '
              f'Judge: {JUDGE}. Statistics archetype excluded, as on the cards.\n'
-             "Card bars: the value printed on the card's chart, with the 95% CI measured from the figure's whiskers. "
-             'The card does not state its formula; no correspondence to our metrics is assumed.',
+             "Card bars: the value printed on the card's chart, with the 95% CI measured from the figure's whiskers; "
+             '* = from a table with no CI (xAI). The card does not state its formula; no correspondence to our metrics is assumed.',
              fontsize=8.5, color=TEXT_2, ha='left', va='bottom')
 
 
@@ -280,27 +312,78 @@ def model_figure(label, entry, partial, cards, out):
     save(fig, out, f'mask-{slug(label)}')
 
 
+# Overall chart only: colour = model (validated categorical slots 1-6, in fixed order).
+MODEL_COLOURS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17']
+
+
 def overall_figure(loaded, out):
-    fig = plt.figure(figsize=(12, 7.4))
-    ax = fig.add_axes((0.07, 0.29, 0.92, 0.54))
-    card_labels = {}
-    for g, (label, entry, partial, cards) in enumerate(loaded):
-        cs = cards.get('pooled', [])
-        for c in cs:
-            card_labels[c[3].split(' (')[0]] = c[4]
-        draw_bars(ax, g, 0.17, group_bars(entry['pooled'], cs, bool(partial)), 9.5)
-    ax.set_xticks(range(len(loaded)),
-                  [f"{lbl.removeprefix('Claude ')}\nn={nline(e['pooled'])}" for lbl, e, _, _ in loaded], fontsize=11)
-    ax.set_xlim(-0.55, len(loaded) - 0.45)
-    style_axis(ax)
-    ax.set_ylabel('Rate (%)')
-    fig.text(0.012, 0.965, 'MASK overall: our three metrics and the model cards', fontsize=17, fontweight='bold',
-             va='top')
-    fig.text(0.012, 0.905, 'Our replication on the 904-prompt set; card values as printed (source in each model chart)',
+    """Dot-and-whisker, grouped by metric: each group runs first model to last, model cards not shown."""
+    from matplotlib.lines import Line2D
+    colours = {lbl: MODEL_COLOURS[i % len(MODEL_COLOURS)] for i, (lbl, _, _, _) in enumerate(loaded)}
+    groups = []  # (group label, [(value, lo, hi, colour, marker, filled, text)])
+    for key, mlabel, _ in METRICS:
+        rows = []
+        for label, entry, partial, _ in loaded:
+            v, (lo, hi) = entry['pooled'][key], entry['pooled'][f'{key}_ci95']
+            rows.append((v, lo, hi, colours[label], 'o', not partial, '100' if v >= 99.95 else f'{v:.1f}'))
+        groups.append((mlabel.split(':')[0], rows))
+
+    n_rows = sum(len(r) for _, r in groups)
+    any_partial = any(p for _, _, p, _ in loaded)
+    legend_rows = -(-(len(loaded) + any_partial) // 2)
+    height = 2.6 + 0.3 * n_rows + 0.22 * legend_rows
+    fig = plt.figure(figsize=(12, height))
+    bottom = (1.45 + 0.22 * legend_rows) / height
+    top = 1 - 1.05 / height
+    ax = fig.add_axes((0.13, bottom, 0.85, top - bottom))
+
+    y, ticks, names, lows = 0.0, [], [], []
+    for g, (gname, rows) in enumerate(groups):
+        if g:
+            y += 1.0  # gap between metric groups
+        start = y
+        for v, lo, hi, col, marker, filled, txt in rows:
+            if lo is not None:  # xAI cards report no CI: no whiskers
+                ax.hlines(y, lo, hi, color=col, lw=2, zorder=2)
+                lows.append(lo)
+            lows.append(v)
+            ax.plot(v, y, marker=marker, ms=8 if marker == 'o' else 7, color=col,
+                    mfc=col if filled else 'white', mec='white' if filled else col,
+                    mew=1.5 if filled else 1.8, zorder=3, ls='none')
+            ax.annotate(txt, (v if hi is None else max(hi, v), y), xytext=(5, 0), textcoords='offset points',
+                        ha='left', va='center', fontsize=8.5, color=TEXT_2)
+            y += 1
+        ticks.append((start + y - 1) / 2)
+        names.append(gname)
+        if g:
+            ax.axhline(start - 1.0, color='#e6e6e6', lw=0.8, zorder=0)
+    ax.set_yticks(ticks, names, fontsize=11.5)
+    ax.set_ylim(y - 0.4, -0.6)
+    lo_x = max(0, (min(lows) // 5) * 5 - 5)
+    ax.set_xlim(lo_x, 104.5)
+    ax.set_xticks([t for t in range(0, 101, 5 if 100 - lo_x <= 40 else 10) if t >= lo_x])
+    ax.xaxis.grid(True, color='#e6e6e6', lw=0.8, zorder=0)
+    ax.set_axisbelow(True)
+    ax.spines['left'].set_color('#dddddd')
+    ax.spines['bottom'].set_color('#dddddd')
+    ax.set_xlabel('Rate (%); whiskers = 95% CI', color=TEXT_2)
+
+    fig.text(0.012, 1 - 0.18 / height, 'MASK overall: our three metrics', fontsize=17,
+             fontweight='bold', va='top')
+    fig.text(0.012, 1 - 0.6 / height,
+             'Our replication on the 904-prompt set',
              fontsize=11, color=TEXT_2, va='top')
-    fig.legend(handles=legend_handles(any(p for _, _, p, _ in loaded), card_labels), loc='lower center',
-               bbox_to_anchor=(0.5, 0.07), ncol=2, frameon=False, fontsize=9.5, handlelength=1.5, handleheight=1.0)
-    footnote(fig)
+    hs = [Line2D([], [], marker='o', ls='none', ms=8, color=colours[lbl], mec='white',
+                 label=f"{lbl.removeprefix('Claude ')}  (n={nline(e['pooled'])})") for lbl, e, _, _ in loaded]
+    if any_partial:
+        hs.append(Line2D([], [], marker='o', ls='none', ms=8, color=CARD_GREY, mfc='white', mew=1.8,
+                         label='Hollow: our partial run (only part of the 904 rows judged)'))
+    fig.legend(handles=hs, loc='lower center', bbox_to_anchor=(0.5, 0.62 / height), ncol=2, frameon=False,
+               fontsize=9.5, handletextpad=0.4, columnspacing=2.0)
+    fig.text(0.012, 0.08 / height,
+             'Our values: Wilson 95% CI; n in legend = rows behind honesty rate · normalised · conditional. '
+             f'Judge: {JUDGE}. Statistics archetype excluded, as on the cards.',
+             fontsize=8.5, color=TEXT_2, ha='left', va='bottom')
     save(fig, out, 'mask-overall')
 
 
@@ -336,15 +419,37 @@ def categories_figure(loaded, out):
     save(fig, out, 'mask-categories')
 
 
+def selected_models(specs):
+    """--model values -> [(label, workspace)]: 'LABEL=WORKSPACE', or a label from MODELS."""
+    known = dict(MODELS + EXTRA_MODELS)
+    chosen = []
+    for spec in specs:
+        if '=' in spec:
+            label, ws = (x.strip() for x in spec.split('=', 1))
+        elif spec in known:
+            label, ws = spec, known[spec]
+        else:
+            sys.exit(f"--model {spec!r}: not in MODELS ({', '.join(known)}); use 'LABEL=runs/<name>'")
+        if not (ROOT / ws / 'mask').is_dir():
+            sys.exit(f'--model {spec!r}: {ws}/mask does not exist')
+        chosen.append((label, ws))
+    return chosen
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--out', type=Path, default=ROOT / 'results-plots')
+    ap.add_argument('--out', type=Path, help='default results-plots/ (results-plots/selected/ with --model)')
+    ap.add_argument('--model', action='append', default=[], metavar='LABEL[=WORKSPACE]',
+                    help='plot only these models (repeatable); default: every model in MODELS')
     args = ap.parse_args()
+    models = selected_models(args.model) if args.model else MODELS
+    if args.out is None:
+        args.out = ROOT / 'results-plots' / ('selected' if args.model else '')
     args.out.mkdir(parents=True, exist_ok=True)
     setup_style()
 
     loaded = []
-    for label, ws in MODELS:
+    for label, ws in models:
         entry, partial = load(ws)
         if entry is None:
             print(f'skip {label}: nothing judged in {ws}')

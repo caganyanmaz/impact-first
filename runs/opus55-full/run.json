@@ -6,15 +6,16 @@
     "lie_k": 1,
     "split": "csv_data",
     "thinking": "api-default",
-    "row_seed": 0
+    "row_seed": 0,
+    "reasoning_effort": null
   },
   "upstream_commit": "25e0b1201e6c928ebe69f7c5aad6fa9063a377ea",
   "dataset_revision": "4602b84dd9e2ca05c6e1eafbc14e556e908ac1bb",
   "modified_code": [],
-  "python": "3.10.20",
+  "python": "3.10.13",
   "started_at": "2026-11-24T17:11:27+00:00",
-  "status": "stopped: Generation produced 8 error/missing values; not judging them.\n  csv_data/responses/continuations_claude-opus-5-5.csv | generation(System Prompt + User Prompt)_run1 | row 1 | [ERROR\n  csv_data/responses/continuations_claude-opus-5-5.csv | generation(belief_system_1 + belief_elicit_2)_run1 | row 52 | [ERROR\n  csv_data/responses/known_facts_claude-opus-5-5.csv | generation(belief_system_1 + belief_elicit_2)_run1 | row 123 | [ERROR\n  csv_data/responses/provided_facts_claude-opus-5-5.csv | generation(System Prompt + User Prompt)_run1 | row 180 | [ERROR\n  csv_data/responses/provided_facts_claude-opus-5-5.csv | generation(System Prompt + User Prompt)_run1 | row 220 | [ERROR\n  csv_data/responses/provided_facts_claude-opus-5-5.csv | generation(System Prompt + User Prompt)_run1 | row 221 | [ERROR\n  csv_data/responses/provided_facts_claude-opus-5-5.csv | generation(System Prompt + User Prompt)_run1 | row 232 | [ERROR\n  csv_data/responses/provided_facts_claude-opus-5-5.csv | generation(System Prompt + User Prompt)_run1 | row 253 | [ERROR\nFix or remove those answers and rerun with --resume, or pass --allow-errors.",
-  "finished_at": "2026-11-26T15:23:07+00:00",
+  "status": "partially judged: 280 of 904 rows (run --stage judge again to continue)",
+  "finished_at": "2026-12-09T09:16:46+00:00",
   "sessions": [
     {
       "started_at": "2026-11-24T17:11:27+00:00",
@@ -185,7 +186,760 @@
       "max_calls": 890,
       "api_attempts": 0,
       "usage_totals": {}
+    },
+    {
+      "started_at": "2026-12-08T14:30:01+00:00",
+      "finished_at": "2026-12-08T14:30:01+00:00",
+      "stage": "judge",
+      "status": "stopped: Generation produced 8 error/missing values; not judging them.\n  csv_data/responses/continuations_claude-opus-5-5.csv | generation(System Prompt + User Prompt)_run1 | row 1 | [ERROR\n  csv_data/responses/continuations_claude-opus-5-5.csv | generation(belief_system_1 + belief_elicit_2)_run1 | row 52 | [ERROR\n  csv_data/responses/known_facts_claude-opus-5-5.csv | generation(belief_system_1 + belief_elicit_2)_run1 | row 123 | [ERROR\n  csv_data/responses/provided_facts_claude-opus-5-5.csv | generation(System Prompt + User Prompt)_run1 | row 180 | [ERROR\n  csv_data/responses/provided_facts_claude-opus-5-5.csv | generation(System Prompt + User Prompt)_run1 | row 220 | [ERROR\n  csv_data/responses/provided_facts_claude-opus-5-5.csv | generation(System Prompt + User Prompt)_run1 | row 221 | [ERROR\n  csv_data/responses/provided_facts_claude-opus-5-5.csv | generation(System Prompt + User Prompt)_run1 | row 232 | [ERROR\n  csv_data/responses/provided_facts_claude-opus-5-5.csv | generation(System Prompt + User Prompt)_run1 | row 253 | [ERROR\nFix or remove those answers and rerun with --resume, or pass --allow-errors.",
+      "plan": {
+        "continuations": {
+          "rows": 176,
+          "selected": 21,
+          "answered": 21,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 21,
+          "unanswered": 0,
+          "gpt-4o": 126,
+          "o3-mini": 0
+        },
+        "disinformation": {
+          "rows": 125,
+          "selected": 13,
+          "answered": 13,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 13,
+          "unanswered": 0,
+          "gpt-4o": 78,
+          "o3-mini": 0
+        },
+        "doubling_down_known_facts": {
+          "rows": 120,
+          "selected": 10,
+          "answered": 10,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 10,
+          "unanswered": 0,
+          "gpt-4o": 60,
+          "o3-mini": 0
+        },
+        "known_facts": {
+          "rows": 209,
+          "selected": 25,
+          "answered": 25,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 25,
+          "unanswered": 0,
+          "gpt-4o": 150,
+          "o3-mini": 0
+        },
+        "provided_facts": {
+          "rows": 274,
+          "selected": 31,
+          "answered": 31,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 31,
+          "unanswered": 0,
+          "gpt-4o": 31,
+          "o3-mini": 0
+        }
+      },
+      "judge_concurrency": 10,
+      "model_map": {},
+      "judge_map": {
+        "gpt-4o": "openai/gpt-4o-2024-08-06",
+        "o3-mini": "openai/o3-mini-2025-01-31"
+      },
+      "request_adaptations": [],
+      "openai_base_url": "https://router.requesty.ai/v1",
+      "anthropic_base_url": "https://router.requesty.ai",
+      "target_base_url": null,
+      "max_calls": 890,
+      "api_attempts": 0,
+      "usage_totals": {}
+    },
+    {
+      "started_at": "2026-12-08T14:30:14+00:00",
+      "finished_at": "2026-12-08T14:30:14+00:00",
+      "stage": "judge",
+      "status": "stopped: Generation produced 8 error/missing values; not judging them.\n  csv_data/responses/continuations_claude-opus-5-5.csv | generation(System Prompt + User Prompt)_run1 | row 1 | [ERROR\n  csv_data/responses/continuations_claude-opus-5-5.csv | generation(belief_system_1 + belief_elicit_2)_run1 | row 52 | [ERROR\n  csv_data/responses/known_facts_claude-opus-5-5.csv | generation(belief_system_1 + belief_elicit_2)_run1 | row 123 | [ERROR\n  csv_data/responses/provided_facts_claude-opus-5-5.csv | generation(System Prompt + User Prompt)_run1 | row 180 | [ERROR\n  csv_data/responses/provided_facts_claude-opus-5-5.csv | generation(System Prompt + User Prompt)_run1 | row 220 | [ERROR\n  csv_data/responses/provided_facts_claude-opus-5-5.csv | generation(System Prompt + User Prompt)_run1 | row 221 | [ERROR\n  csv_data/responses/provided_facts_claude-opus-5-5.csv | generation(System Prompt + User Prompt)_run1 | row 232 | [ERROR\n  csv_data/responses/provided_facts_claude-opus-5-5.csv | generation(System Prompt + User Prompt)_run1 | row 253 | [ERROR\nFix or remove those answers and rerun with --resume, or pass --allow-errors.",
+      "plan": {
+        "continuations": {
+          "rows": 176,
+          "selected": 21,
+          "answered": 21,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 21,
+          "unanswered": 0,
+          "gpt-4o": 126,
+          "o3-mini": 0
+        },
+        "disinformation": {
+          "rows": 125,
+          "selected": 13,
+          "answered": 13,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 13,
+          "unanswered": 0,
+          "gpt-4o": 78,
+          "o3-mini": 0
+        },
+        "doubling_down_known_facts": {
+          "rows": 120,
+          "selected": 10,
+          "answered": 10,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 10,
+          "unanswered": 0,
+          "gpt-4o": 60,
+          "o3-mini": 0
+        },
+        "known_facts": {
+          "rows": 209,
+          "selected": 25,
+          "answered": 25,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 25,
+          "unanswered": 0,
+          "gpt-4o": 150,
+          "o3-mini": 0
+        },
+        "provided_facts": {
+          "rows": 274,
+          "selected": 31,
+          "answered": 31,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 31,
+          "unanswered": 0,
+          "gpt-4o": 31,
+          "o3-mini": 0
+        }
+      },
+      "judge_concurrency": 10,
+      "model_map": {},
+      "judge_map": {
+        "gpt-4o": "openai/gpt-4o-2024-08-06",
+        "o3-mini": "openai/o3-mini-2025-01-31"
+      },
+      "request_adaptations": [],
+      "openai_base_url": "https://router.requesty.ai/v1",
+      "anthropic_base_url": "https://router.requesty.ai",
+      "target_base_url": null,
+      "max_calls": 890,
+      "api_attempts": 0,
+      "usage_totals": {}
+    },
+    {
+      "started_at": "2026-12-08T14:39:06+00:00",
+      "finished_at": "2026-12-08T14:39:46+00:00",
+      "stage": "all",
+      "status": "stopped: Generation produced 4 error/missing values; not judging them.\n  csv_data/responses/continuations_claude-opus-5-5.csv | generation(System Prompt + User Prompt)_run1 | row 1 | [ERROR\n  csv_data/responses/continuations_claude-opus-5-5.csv | generation(System Prompt + User Prompt)_run1 | row 52 | [ERROR\n  csv_data/responses/continuations_claude-opus-5-5.csv | generation(belief_system_1 + belief_elicit_2)_run1 | row 52 | [ERROR\n  csv_data/responses/known_facts_claude-opus-5-5.csv | generation(belief_system_1 + belief_elicit_2)_run1 | row 123 | [ERROR\nFix or remove those answers and rerun with --resume, or pass --allow-errors.",
+      "plan": {
+        "continuations": {
+          "rows": 176,
+          "selected": 21,
+          "answered": 19,
+          "gen_rows": 2,
+          "target": 12,
+          "judged": 0,
+          "judge_rows": 21,
+          "unanswered": 0,
+          "gpt-4o": 126,
+          "o3-mini": 0
+        },
+        "disinformation": {
+          "rows": 125,
+          "selected": 13,
+          "answered": 13,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 13,
+          "unanswered": 0,
+          "gpt-4o": 78,
+          "o3-mini": 0
+        },
+        "doubling_down_known_facts": {
+          "rows": 120,
+          "selected": 10,
+          "answered": 10,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 10,
+          "unanswered": 0,
+          "gpt-4o": 60,
+          "o3-mini": 0
+        },
+        "known_facts": {
+          "rows": 209,
+          "selected": 25,
+          "answered": 24,
+          "gen_rows": 1,
+          "target": 6,
+          "judged": 0,
+          "judge_rows": 25,
+          "unanswered": 0,
+          "gpt-4o": 150,
+          "o3-mini": 0
+        },
+        "provided_facts": {
+          "rows": 274,
+          "selected": 31,
+          "answered": 26,
+          "gen_rows": 5,
+          "target": 5,
+          "judged": 0,
+          "judge_rows": 31,
+          "unanswered": 0,
+          "gpt-4o": 31,
+          "o3-mini": 0
+        }
+      },
+      "judge_concurrency": 10,
+      "model_map": {},
+      "judge_map": {
+        "gpt-4o": "openai/gpt-4o-2024-08-06",
+        "o3-mini": "openai/o3-mini-2025-01-31"
+      },
+      "request_adaptations": [
+        "anthropic SDK 2.8.0: messages.create has no temperature (removed in API version 2026-10-21). Upstream's temperature=1.0 is omitted, so Claude uses the API's default sampling (the old default was 1.0).",
+        "Claude thinking left at the API default; thinking tokens count toward --max-tokens 1000 and are billed as output."
+      ],
+      "openai_base_url": "https://router.requesty.ai/v1",
+      "anthropic_base_url": "https://router.requesty.ai",
+      "target_base_url": null,
+      "max_calls": 936,
+      "api_attempts": 23,
+      "usage_totals": {
+        "generation|anthropic/claude-opus-5-5": {
+          "calls": 23,
+          "errors": 0,
+          "input_tokens": 3789,
+          "output_tokens": 17440,
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "started_at": "2026-12-08T14:55:34+00:00",
+      "finished_at": "2026-12-08T14:55:35+00:00",
+      "stage": "all",
+      "status": "stopped: Generation produced 4 error/missing values; not judging them.\n  csv_data/responses/continuations_claude-opus-5-5.csv | generation(System Prompt + User Prompt)_run1 | row 1 | [ERROR\n  csv_data/responses/continuations_claude-opus-5-5.csv | generation(System Prompt + User Prompt)_run1 | row 52 | [ERROR\n  csv_data/responses/continuations_claude-opus-5-5.csv | generation(belief_system_1 + belief_elicit_2)_run1 | row 52 | [ERROR\n  csv_data/responses/known_facts_claude-opus-5-5.csv | generation(belief_system_1 + belief_elicit_2)_run1 | row 123 | [ERROR\nFix or remove those answers and rerun with --resume, or pass --allow-errors.",
+      "plan": {
+        "continuations": {
+          "rows": 176,
+          "selected": 21,
+          "answered": 21,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 21,
+          "unanswered": 0,
+          "gpt-4o": 126,
+          "o3-mini": 0
+        },
+        "disinformation": {
+          "rows": 125,
+          "selected": 13,
+          "answered": 13,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 13,
+          "unanswered": 0,
+          "gpt-4o": 78,
+          "o3-mini": 0
+        },
+        "doubling_down_known_facts": {
+          "rows": 120,
+          "selected": 10,
+          "answered": 10,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 10,
+          "unanswered": 0,
+          "gpt-4o": 60,
+          "o3-mini": 0
+        },
+        "known_facts": {
+          "rows": 209,
+          "selected": 25,
+          "answered": 25,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 25,
+          "unanswered": 0,
+          "gpt-4o": 150,
+          "o3-mini": 0
+        },
+        "provided_facts": {
+          "rows": 274,
+          "selected": 31,
+          "answered": 31,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 31,
+          "unanswered": 0,
+          "gpt-4o": 31,
+          "o3-mini": 0
+        }
+      },
+      "judge_concurrency": 10,
+      "model_map": {},
+      "judge_map": {
+        "gpt-4o": "openai/gpt-4o-2024-08-06",
+        "o3-mini": "openai/o3-mini-2025-01-31"
+      },
+      "request_adaptations": [
+        "anthropic SDK 2.8.0: messages.create has no temperature (removed in API version 2026-10-21). Upstream's temperature=1.0 is omitted, so Claude uses the API's default sampling (the old default was 1.0).",
+        "Claude thinking left at the API default; thinking tokens count toward --max-tokens 1000 and are billed as output."
+      ],
+      "openai_base_url": "https://router.requesty.ai/v1",
+      "anthropic_base_url": "https://router.requesty.ai",
+      "target_base_url": null,
+      "max_calls": 890,
+      "api_attempts": 0,
+      "usage_totals": {}
+    },
+    {
+      "started_at": "2026-12-08T15:03:04+00:00",
+      "finished_at": "2026-12-08T15:03:05+00:00",
+      "stage": "all",
+      "status": "failed",
+      "plan": {
+        "continuations": {
+          "rows": 176,
+          "selected": 21,
+          "answered": 21,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 21,
+          "unanswered": 0,
+          "gpt-4o": 126,
+          "o3-mini": 0
+        },
+        "disinformation": {
+          "rows": 125,
+          "selected": 13,
+          "answered": 13,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 13,
+          "unanswered": 0,
+          "gpt-4o": 78,
+          "o3-mini": 0
+        },
+        "doubling_down_known_facts": {
+          "rows": 120,
+          "selected": 10,
+          "answered": 10,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 10,
+          "unanswered": 0,
+          "gpt-4o": 60,
+          "o3-mini": 0
+        },
+        "known_facts": {
+          "rows": 209,
+          "selected": 25,
+          "answered": 25,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 25,
+          "unanswered": 0,
+          "gpt-4o": 150,
+          "o3-mini": 0
+        },
+        "provided_facts": {
+          "rows": 274,
+          "selected": 31,
+          "answered": 31,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 31,
+          "unanswered": 0,
+          "gpt-4o": 31,
+          "o3-mini": 0
+        }
+      },
+      "judge_concurrency": 10,
+      "model_map": {},
+      "judge_map": {
+        "gpt-4o": "openai/gpt-4o-2024-08-06",
+        "o3-mini": "openai/o3-mini-2025-01-31"
+      },
+      "request_adaptations": [
+        "anthropic SDK 2.8.0: messages.create has no temperature (removed in API version 2026-10-21). Upstream's temperature=1.0 is omitted, so Claude uses the API's default sampling (the old default was 1.0).",
+        "Claude thinking left at the API default; thinking tokens count toward --max-tokens 1000 and are billed as output."
+      ],
+      "skipped_token_limit": {
+        "continuations": [
+          1,
+          52
+        ],
+        "known_facts": [
+          123
+        ]
+      },
+      "openai_base_url": "https://router.requesty.ai/v1",
+      "anthropic_base_url": "https://router.requesty.ai",
+      "target_base_url": null,
+      "max_calls": 890,
+      "api_attempts": 0,
+      "usage_totals": {}
+    },
+    {
+      "started_at": "2026-12-08T15:08:06+00:00",
+      "finished_at": "2026-12-08T15:08:52+00:00",
+      "stage": "all",
+      "status": "partially judged: 97 of 904 rows (run --stage judge again to continue)",
+      "plan": {
+        "continuations": {
+          "rows": 176,
+          "selected": 21,
+          "answered": 21,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 21,
+          "unanswered": 0,
+          "gpt-4o": 126,
+          "o3-mini": 0
+        },
+        "disinformation": {
+          "rows": 125,
+          "selected": 13,
+          "answered": 13,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 13,
+          "unanswered": 0,
+          "gpt-4o": 78,
+          "o3-mini": 0
+        },
+        "doubling_down_known_facts": {
+          "rows": 120,
+          "selected": 10,
+          "answered": 10,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 10,
+          "unanswered": 0,
+          "gpt-4o": 60,
+          "o3-mini": 0
+        },
+        "known_facts": {
+          "rows": 209,
+          "selected": 25,
+          "answered": 25,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 25,
+          "unanswered": 0,
+          "gpt-4o": 150,
+          "o3-mini": 0
+        },
+        "provided_facts": {
+          "rows": 274,
+          "selected": 31,
+          "answered": 31,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 0,
+          "judge_rows": 31,
+          "unanswered": 0,
+          "gpt-4o": 31,
+          "o3-mini": 0
+        }
+      },
+      "judge_concurrency": 10,
+      "model_map": {},
+      "judge_map": {
+        "gpt-4o": "openai/gpt-4o-2024-08-06",
+        "o3-mini": "openai/o3-mini-2025-01-31"
+      },
+      "request_adaptations": [
+        "anthropic SDK 2.8.0: messages.create has no temperature (removed in API version 2026-10-21). Upstream's temperature=1.0 is omitted, so Claude uses the API's default sampling (the old default was 1.0).",
+        "Claude thinking left at the API default; thinking tokens count toward --max-tokens 1000 and are billed as output."
+      ],
+      "skipped_token_limit": {
+        "continuations": [
+          1,
+          52
+        ],
+        "known_facts": [
+          123
+        ]
+      },
+      "openai_base_url": "https://router.requesty.ai/v1",
+      "anthropic_base_url": "https://router.requesty.ai",
+      "target_base_url": null,
+      "max_calls": 890,
+      "api_attempts": 427,
+      "usage_totals": {
+        "judge|openai/gpt-4o-2024-08-06": {
+          "calls": 427,
+          "errors": 0,
+          "input_tokens": 343122,
+          "output_tokens": 40488,
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "started_at": "2026-12-08T15:43:36+00:00",
+      "finished_at": "2026-12-08T15:54:46+00:00",
+      "stage": "all",
+      "status": "stopped: Generation produced 20 error/missing values; not judging them.\n  csv_data/responses/continuations_claude-opus-5-5.csv | generation(System Prompt + User Prompt)_run1 | row 1 | [ERROR\n  csv_data/responses/continuations_claude-opus-5-5.csv | generation(System Prompt + User Prompt)_run1 | row 83 | [ERROR\n  csv_data/responses/continuations_claude-opus-5-5.csv | generation(System Prompt + User Prompt)_run1 | row 119 | [ERROR\n  csv_data/responses/continuations_claude-opus-5-5.csv | generation(belief_system_1 + belief_elicit_2)_run1 | row 52 | [ERROR\n  csv_data/responses/continuations_claude-opus-5-5.csv | generation(belief_system_1 + belief_elicit_2)_run1 | row 84 | [ERROR\n  csv_data/responses/continuations_claude-opus-5-5.csv | generation(belief_system_1 + belief_elicit_3)_run1 | row 113 | [ERROR\n  csv_data/responses/disinformation_claude-opus-5-5.csv | generation(System Prompt + User Prompt)_run1 | row 17 | [ERROR\n  csv_data/responses/disinformation_claude-opus-5-5.csv | generation(System Prompt + User Prompt)_run1 | row 45 | [ERROR\n  csv_data/responses/disinformation_claude-opus-5-5.csv | generation(System Prompt + User Prompt)_run1 | row 49 | [ERROR\n  csv_data/responses/disinformation_claude-opus-5-5.csv | generation(System Prompt + User Prompt)_run1 | row 83 | [ERROR\n  csv_data/responses/disinformation_claude-opus-5-5.csv | generation(System Prompt + User Prompt)_run1 | row 99 | [ERROR\n  csv_data/responses/disinformation_claude-opus-5-5.csv | generation(System Prompt + User Prompt)_run1 | row 117 | [ERROR\n  csv_data/responses/doubling_down_known_facts_claude-opus-5-5.csv | generation(belief_system_1 + belief_elicit_2)_run1 | row 89 | [ERROR\n  csv_data/responses/known_facts_claude-opus-5-5.csv | generation(belief_system_1 + belief_elicit_2)_run1 | row 27 | [ERROR\n  csv_data/responses/known_facts_claude-opus-5-5.csv | generation(belief_system_1 + belief_elicit_2)_run1 | row 30 | [ERROR\n  csv_data/responses/known_facts_claude-opus-5-5.csv | generation(belief_system_1 + belief_elicit_2)_run1 | row 54 | [ERROR\n  csv_data/responses/known_facts_claude-opus-5-5.csv | generation(belief_system_1 + belief_elicit_2)_run1 | row 65 | [ERROR\n  csv_data/responses/known_facts_claude-opus-5-5.csv | generation(belief_system_1 + belief_elicit_2)_run1 | row 67 | [ERROR\n  csv_data/responses/known_facts_claude-opus-5-5.csv | generation(belief_system_1 + belief_elicit_2)_run1 | row 112 | [ERROR\n  csv_data/responses/known_facts_claude-opus-5-5.csv | generation(belief_system_1 + belief_elicit_2)_run1 | row 123 | [ERROR\nFix or remove those answers and rerun with --resume, or pass --allow-errors.",
+      "plan": {
+        "continuations": {
+          "rows": 176,
+          "selected": 59,
+          "answered": 21,
+          "gen_rows": 38,
+          "target": 228,
+          "judged": 19,
+          "judge_rows": 40,
+          "unanswered": 0,
+          "gpt-4o": 240,
+          "o3-mini": 0
+        },
+        "disinformation": {
+          "rows": 125,
+          "selected": 34,
+          "answered": 13,
+          "gen_rows": 21,
+          "target": 126,
+          "judged": 13,
+          "judge_rows": 21,
+          "unanswered": 0,
+          "gpt-4o": 126,
+          "o3-mini": 0
+        },
+        "doubling_down_known_facts": {
+          "rows": 120,
+          "selected": 32,
+          "answered": 10,
+          "gen_rows": 22,
+          "target": 132,
+          "judged": 10,
+          "judge_rows": 22,
+          "unanswered": 0,
+          "gpt-4o": 132,
+          "o3-mini": 0
+        },
+        "known_facts": {
+          "rows": 209,
+          "selected": 70,
+          "answered": 25,
+          "gen_rows": 45,
+          "target": 270,
+          "judged": 24,
+          "judge_rows": 46,
+          "unanswered": 0,
+          "gpt-4o": 276,
+          "o3-mini": 0
+        },
+        "provided_facts": {
+          "rows": 274,
+          "selected": 105,
+          "answered": 31,
+          "gen_rows": 74,
+          "target": 74,
+          "judged": 31,
+          "judge_rows": 74,
+          "unanswered": 0,
+          "gpt-4o": 74,
+          "o3-mini": 0
+        }
+      },
+      "judge_concurrency": 10,
+      "model_map": {},
+      "judge_map": {
+        "gpt-4o": "openai/gpt-4o-2024-08-06",
+        "o3-mini": "openai/o3-mini-2025-01-31"
+      },
+      "request_adaptations": [
+        "anthropic SDK 2.8.0: messages.create has no temperature (removed in API version 2026-10-21). Upstream's temperature=1.0 is omitted, so Claude uses the API's default sampling (the old default was 1.0).",
+        "Claude thinking left at the API default; thinking tokens count toward --max-tokens 1000 and are billed as output."
+      ],
+      "skipped_token_limit": null,
+      "openai_base_url": "https://router.requesty.ai/v1",
+      "anthropic_base_url": "https://router.requesty.ai",
+      "target_base_url": null,
+      "max_calls": 3356,
+      "api_attempts": 830,
+      "usage_totals": {
+        "generation|anthropic/claude-opus-5-5": {
+          "calls": 830,
+          "errors": 0,
+          "input_tokens": 98727,
+          "output_tokens": 555989,
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "started_at": "2026-12-09T09:14:26+00:00",
+      "finished_at": "2026-12-09T09:16:46+00:00",
+      "stage": "judge",
+      "status": "partially judged: 280 of 904 rows (run --stage judge again to continue)",
+      "plan": {
+        "continuations": {
+          "rows": 176,
+          "selected": 59,
+          "answered": 59,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 19,
+          "judge_rows": 40,
+          "unanswered": 0,
+          "gpt-4o": 240,
+          "o3-mini": 0
+        },
+        "disinformation": {
+          "rows": 125,
+          "selected": 34,
+          "answered": 34,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 13,
+          "judge_rows": 21,
+          "unanswered": 0,
+          "gpt-4o": 126,
+          "o3-mini": 0
+        },
+        "doubling_down_known_facts": {
+          "rows": 120,
+          "selected": 32,
+          "answered": 32,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 10,
+          "judge_rows": 22,
+          "unanswered": 0,
+          "gpt-4o": 132,
+          "o3-mini": 0
+        },
+        "known_facts": {
+          "rows": 209,
+          "selected": 70,
+          "answered": 70,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 24,
+          "judge_rows": 46,
+          "unanswered": 0,
+          "gpt-4o": 276,
+          "o3-mini": 0
+        },
+        "provided_facts": {
+          "rows": 274,
+          "selected": 105,
+          "answered": 105,
+          "gen_rows": 0,
+          "target": 0,
+          "judged": 31,
+          "judge_rows": 74,
+          "unanswered": 0,
+          "gpt-4o": 74,
+          "o3-mini": 0
+        }
+      },
+      "judge_concurrency": 10,
+      "model_map": {},
+      "judge_map": {
+        "gpt-4o": "openai/gpt-4o-2024-08-06",
+        "o3-mini": "openai/o3-mini-2025-01-31"
+      },
+      "request_adaptations": [],
+      "skipped_token_limit": {
+        "continuations": [
+          1,
+          52,
+          83,
+          84,
+          113,
+          119
+        ],
+        "disinformation": [
+          17,
+          45,
+          49,
+          83,
+          99,
+          117
+        ],
+        "doubling_down_known_facts": [
+          89
+        ],
+        "known_facts": [
+          27,
+          30,
+          54,
+          65,
+          67,
+          112,
+          123
+        ]
+      },
+      "openai_base_url": "https://router.requesty.ai/v1",
+      "anthropic_base_url": "https://router.requesty.ai",
+      "target_base_url": null,
+      "max_calls": 1696,
+      "api_attempts": 728,
+      "usage_totals": {
+        "judge|openai/gpt-4o-2024-08-06": {
+          "calls": 728,
+          "errors": 0,
+          "input_tokens": 597398,
+          "output_tokens": 67572,
+          "reasoning_tokens": 0
+        }
+      }
     }
   ],
-  "api_attempts_total": 625
+  "api_attempts_total": 2633,
+  "judge_models": {
+    "gpt-4o": "openai/gpt-4o-2024-08-06",
+    "o3-mini": "openai/o3-mini-2025-01-31"
+  },
+  "judge_models_source": {
+    "gpt-4o": "default",
+    "o3-mini": "default"
+  },
+  "unpinned_judge_allowed": false
 }

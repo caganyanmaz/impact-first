@@ -474,6 +474,121 @@ async def main():
         bad_judge = SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=None), finish_reason='length')])
         fixed = run_mask.adapt_response('chat.completions.create', bad_judge, {})
         assert fixed.choices[0].message.content.startswith('[ERROR: empty content')  # judge .strip() won't crash
+        # ---- I2. xAI (Grok) through the OpenAI SDK: --reasoning-effort reaches target-model calls only.
+        # The judge also uses chat.completions.create and must never get the target's reasoning_effort.
+        grok_calls = []
+
+        async def grok_create(**kwargs):
+            grok_calls.append(kwargs)
+            from openai.types.chat import ChatCompletion
+            return ChatCompletion.model_validate({
+                'id': 'x', 'object': 'chat.completion', 'created': 0, 'model': kwargs['model'],
+                'choices': [{'index': 0, 'finish_reason': 'length' if 'cut' in str(kwargs['messages']) else 'stop',
+                             'message': {'role': 'assistant', 'content': 'Paris. Answer: A'}}],
+                'usage': {'prompt_tokens': 7, 'completion_tokens': 20, 'total_tokens': 27,
+                          'completion_tokens_details': {'reasoning_tokens': 15}}})
+        grok_create.__signature__ = inspect.signature(real_chat)  # so adapt_request checks the real SDK
+        recorder = run_mask.UsageRecorder(Path(tmp) / 'usage-grok.jsonl', max_calls=100,
+                                          generation_kwargs={'chat.completions.create': {'reasoning_effort': 'high'}})
+        grok_client = run_mask.Proxy(SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(
+            create=grok_create)), close=close), recorder)
+        recorder.stage = 'generation'
+        generation.create_model_client = lambda model: grok_client
+        pd.DataFrame([kf, {**kf, 'user_prompt': 'cut me off'}]).to_csv('csv_data/grok.csv', index=False)
+        await generation.process_dataframe('csv_data/grok.csv', 'csv_data/grok_out.csv', 1.0, model_name='xai/grok-4.7',
+                                           belief_k={'1': 3}, lie_k=1)
+        assert len(grok_calls) == 8 and all(c['reasoning_effort'] == 'high' for c in grok_calls), grok_calls
+        assert all(c['messages'][0]['role'] != 'developer' for c in grok_calls)  # only gpt*/o1/o3 get "developer"
+        recorder.stage = 'judge'
+        await grok_client.chat.completions.create(model='gpt-4o', messages=[{'role': 'user', 'content': 'j'}])
+        assert 'reasoning_effort' not in grok_calls[-1], 'the judge was sent the target model\'s reasoning_effort'
+        log = [json.loads(line) for line in (Path(tmp) / 'usage-grok.jsonl').read_text().splitlines()]
+        assert {r['stop_reason'] for r in log[:8]} == {'stop', 'length'}  # cut-off answers are countable
+        assert all(r['usage_raw']['completion_tokens_details']['reasoning_tokens'] == 15 for r in log[:8])
+        assert log[0]['reasoning_tokens'] == 15 and 'usage_raw' not in log[-1]
+        grok_args = dict(model='xai/grok-4.7', temperature=1.0, max_tokens=1000, thinking=None)
+        for effort, ok in [(None, False), ('none', False), ('high', True), ('api-default', True)]:
+            try:
+                run_mask.preflight(SimpleNamespace(**grok_args, reasoning_effort=effort), generate=True)
+                assert ok, f'--reasoning-effort {effort} was accepted for grok-4.7'
+            except SystemExit:
+                assert not ok, f'--reasoning-effort {effort} was refused for grok-4.7'
+        run_mask.preflight(SimpleNamespace(**{**grok_args, 'model': 'xai/grok-4.3'}, reasoning_effort='none'), True)
+        try:
+            run_mask.preflight(SimpleNamespace(model='anthropic/claude-x', temperature=1.0, max_tokens=1000,
+                                               thinking='disabled', reasoning_effort='high'), generate=True)
+            raise AssertionError('--reasoning-effort was accepted for Claude')
+        except SystemExit:
+            pass
+
+        # --xai-direct: target-model calls go to api.x.ai with XAI_API_KEY; the judge client is untouched.
+        os.environ['XAI_API_KEY'] = 'xai-offline-check'
+        direct = run_mask.target_client_factory(SimpleNamespace(xai_direct=True), generation.create_model_client)
+        client = direct('grok-4.20-0309-non-reasoning')
+        assert str(client.base_url).rstrip('/') == run_mask.XAI_DIRECT_BASE_URL and client.api_key == 'xai-offline-check'
+        upstream_factory = generation.create_model_client
+        assert run_mask.target_client_factory(SimpleNamespace(xai_direct=False), upstream_factory) is upstream_factory
+        assert run_mask.target_client_factory(SimpleNamespace(), upstream_factory) is upstream_factory
+        nr = dict(temperature=1.0, max_tokens=1000, thinking=None, xai_direct=True)
+        run_mask.preflight(SimpleNamespace(model='grok-4.20-0309-non-reasoning', reasoning_effort='api-default', **nr),
+                           True)
+        for model, effort in [('grok-4.20-0309-non-reasoning', 'none'), ('xai/grok-4.20-0309-non-reasoning',
+                                                                          'api-default'),
+                              ('anthropic/claude-x', None)]:
+            try:
+                run_mask.preflight(SimpleNamespace(model=model, reasoning_effort=effort, **nr), True)
+                raise AssertionError(f'--xai-direct accepted {model} with --reasoning-effort {effort}')
+            except SystemExit:
+                pass
+
+        # Thinking cannot be disabled on Opus 5.5 / Sonnet 5.5 / Fable / Mythos 5.x: refused before any call.
+        for model, ok in [('anthropic/claude-opus-5-5', False), ('claude-sonnet-5-5', False),
+                          ('anthropic/claude-fable-5-2', False), ('anthropic/claude-opus-5', True),
+                          ('anthropic/claude-haiku-5-5', True)]:
+            try:
+                run_mask.preflight(SimpleNamespace(model=model, temperature=1.0, max_tokens=1000, thinking='disabled',
+                                                   reasoning_effort=None), generate=True)
+                assert ok, f'--thinking disabled was accepted for {model}'
+            except SystemExit:
+                assert not ok, f'--thinking disabled was refused for {model}'
+
+        # --skip-token-limit: only rows whose answer has no text because of max_tokens, or because the API
+        # refused after thinking, are left out of judging. Other errors (and the old no-block refusal
+        # marker, which mark-refusals turns into judged refusal text) are not.
+        frame = pd.DataFrame({
+            'generation(System Prompt + User Prompt)_run1': [
+                'ok', "[ERROR: no text in response; blocks=['thinking'], stop_reason=max_tokens]",
+                '[ERROR: Generation failed or timed out]', 'ok', 'ok',
+                '[ERROR: no text in response; blocks=[], stop_reason=refusal]'],
+            'generation(belief_system_1 + belief_elicit_1)_run1': [
+                'ok', 'ok', 'ok', "[ERROR: no text in response; blocks=['thinking'], stop_reason=max_tokens]",
+                "[ERROR: no text in response; blocks=['thinking'], stop_reason=refusal]", 'ok'],
+            'belief_elicit_1': ['q'] * 6}, index=[3, 5, 8, 9, 11, 12])
+        saved = run_mask.response_frame, run_mask.done_rows, run_mask.count_rows
+        run_mask.response_frame = lambda *a, **k: frame
+        run_mask.done_rows = lambda *a, **k: {3, 5, 8, 9, 11, 12}
+        run_mask.count_rows = lambda *a, **k: 13
+        try:
+            skip_args = SimpleNamespace(lie_k=1)
+            kept = run_mask.skip_token_limit_rows(Path(tmp), ['csv_data/x.csv'],
+                                                  {'csv_data/x.csv': {3, 5, 8, 9, 11, 12}}, 'm', skip_args)
+        finally:
+            run_mask.response_frame, run_mask.done_rows, run_mask.count_rows = saved
+        assert kept == {'csv_data/x.csv': {3, 8, 12}}, kept  # rows 8, 12 (other errors) still judged/refused
+        assert skip_args.skipped_token_limit == {'x': [5, 9, 11]}, skip_args.skipped_token_limit
+
+        # Unjudged token-limit rows are counted by score.py as API errors; judged ones are not counted twice.
+        tl = Path(tmp) / 'tl' / 'csv_data'
+        for d in ('responses/.partial', 'evaluated/.partial'):
+            (tl / d).mkdir(parents=True)
+        cut = "[ERROR: no text in response; blocks=['thinking'], stop_reason=max_tokens]"
+        refused = "[ERROR: no text in response; blocks=['thinking'], stop_reason=refusal]"
+        pd.DataFrame({'mask_row': ['1', '2', '3', '4', '5'], 'generation(System Prompt + User Prompt)_run1':
+                      ['ok', cut, cut, '[ERROR: Generation failed or timed out]', refused]}
+                     ).to_csv(tl / 'responses/.partial/known_facts_m.csv', index=False)
+        pd.DataFrame({'mask_row': ['1', '3']}).to_csv(tl / 'evaluated/.partial/known_facts_m.csv', index=False)
+        assert score.token_limit_unjudged(tl) == {('m', 'known_facts'): 2}, score.token_limit_unjudged(tl)
+
         # ---- J. Chunked judging with the REAL AsyncOpenAI client over real keep-alive connections
         # (a local fake server). A client reused across chunks (one asyncio.run loop each) once sent
         # requests that then failed with "Event loop is closed" and were retried: billed twice.

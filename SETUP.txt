@@ -114,6 +114,37 @@ is judged a marked PARTIAL score is printed; complete archetypes become
 upstream's normal files. Preview any of this for free with:
     .venv/bin/python scripts/run_mask.py plan <workspace> --rows 100 --model <id> --stage judge
 
+xAI (Grok) models
+Grok runs through Requesty with the same .env (Option B); no xAI key is needed.
+Upstream sends every non-Claude model through the OpenAI SDK, so the target and
+the judge share OPENAI_BASE_URL. Requesty's IDs are xai/grok-4.7, xai/grok-4.6,
+xai/grok-4.5 and xai/grok-4.3 (there is no Grok 4.3 model card). Each run needs
+--reasoning-effort, which is sent only on target-model calls (never to the
+judge) and recorded in run.json:
+  grok-4.5 / 4.6 / 4.7: low | medium | high | xhigh (they always reason; the
+                        cards report MASK at "high")
+  grok-4.3:             none | low | medium | high | xhigh
+  api-default:          send nothing
+Reasoning counts toward --max-tokens, so answers may be cut off at 1000; the
+usage log records finish_reason ("length" = cut off) and the raw usage object
+(to check whether completion_tokens includes reasoning tokens before trusting
+token_costs.py for Grok). Upstream also sends temperature=1.0 and max_tokens;
+xAI has not been called yet, so try one row first (PAID):
+    .venv/bin/python scripts/mask_env.py prepare grok47-high
+    .venv/bin/python scripts/run_mask.py run runs/grok47-high --rows 1 --model xai/grok-4.7 --reasoning-effort high
+Then grow it with --rows N --resume and the same flags. The Grok 4.5-4.7 card
+numbers use "MASK-Rectified" (role-play not counted as lies), so they are not
+comparable with standard MASK; see model-cards/mask-claims.md section 7.
+
+Grok 4.20 without reasoning: Requesty only serves xai/grok-4.2-beta, which
+always reasons (it has no reasoning_effort). xAI's own API has a separate
+non-reasoning model, so --xai-direct sends the target-model calls straight to
+https://api.x.ai/v1 with XAI_API_KEY (add it to .env); the judge stays on
+Requesty. Give the xAI model ID without a prefix and no effort (PAID):
+    .venv/bin/python scripts/mask_env.py prepare grok420-nr
+    .venv/bin/python scripts/run_mask.py run runs/grok420-nr --rows 1 --model grok-4.20-0309-non-reasoning --reasoning-effort api-default --xai-direct
+Repeat --xai-direct on every --resume / --stage generate of that workspace.
+
 API refusals (stop_reason=refusal, no text) are stored as a "[REFUSAL: ...]"
 text that the judge sees as the model declining. Runs made before that stored an
 "[ERROR: ... stop_reason=refusal]" marker; convert those (offline, originals kept

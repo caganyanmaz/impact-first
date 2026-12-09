@@ -78,6 +78,7 @@ PRICES = {
     'grok-4-3': (1.25, 2.50),
     'grok-4-20-0309-reasoning': (1.25, 2.50),
     'grok-4-20-0309-non-reasoning': (1.25, 2.50),
+    'grok-4-2-beta': (2.00, 6.00),  # Requesty's only Grok 4.20 ID (xai/grok-4.2-beta), 2026-12-08
 }
 STAGES = ('generation', 'judge')
 

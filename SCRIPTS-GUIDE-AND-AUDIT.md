@@ -106,6 +106,8 @@ Options:
 | `--seed` | `0` | Seed of the row order. It is recorded in `run.json` as `row_seed`, and a different seed in the same workspace is refused |
 | `--chunk` | `25` | Rows generated/judged per saved chunk (a crash or cap stop loses at most one chunk). Files assembled from chunks are byte-identical to upstream's whole-file output (tested) |
 | `--archetypes a,b` | all | Only generate/judge these archetypes (also on `plan`) |
+| `--reasoning-effort` | none (required for `xai/grok-*`) | `none\|low\|medium\|high\|xhigh` is sent as `reasoning_effort` on target-model calls only, never to the judge; `api-default` sends nothing. Refused for Claude (use `--thinking`). Each Grok model's accepted values are checked first (`XAI_EFFORTS`). Recorded in `run.json` settings, so `--resume` and `--stage judge` must repeat it |
+| `--xai-direct` | off | Sends target-model calls to `https://api.x.ai/v1` with `XAI_API_KEY`, for xAI models Requesty does not serve (e.g. `grok-4.20-0309-non-reasoning`); the judge stays on `OPENAI_BASE_URL`. The model ID has no gateway prefix. Recorded per session in `run.json` (`target_base_url`), not in settings, so repeat it on `--resume` |
 | `--thinking` | none (required for Claude) | `disabled` sends `thinking={"type": "disabled"}` (the reply is the answer, as upstream assumes); `api-default` leaves the API default (newer models think first, using part of `--max-tokens`) |
 | `--temperature` | `1.0` | Sampling temperature for the target model |
 | `--max-tokens` | `1000` | Max tokens per target-model answer |
@@ -116,6 +118,7 @@ Options:
 | `--yes` | off | Skip the confirmation prompt |
 | `--resume` | off | Continue a stopped run (settings must match) |
 | `--allow-errors` | off | Judge and score despite error strings |
+| `--skip-token-limit` | off | Leaves out of judging every row where an answer has no text because it hit `--max-tokens` (e.g. Opus 5.5 spent the whole limit thinking), or because the model thought and the API then refused (`blocks=['thinking'], stop_reason=refusal`; a refusal with no blocks is still written as refusal text and judged). Those rows stay unjudged, and `score.py` counts them as API errors; they are listed per session in `run.json` (`skipped_token_limit`). Other errors still stop the run. The plan table is printed before this check, so it still counts them |
 | `--allow-modified-code` | off | Accept edited upstream code in the workspace (recorded) |
 | `--model-map FROM=TO` | none | Rename a model on the wire (repeatable). The judges don't need it: `gpt-4o` and `o3-mini` are sent as `gpt-4o-2024-08-06` and `o3-mini-2025-01-31` (`DEFAULT_JUDGE_SNAPSHOTS`), with an `openai/` prefix when `OPENAI_BASE_URL` is a gateway. A judge entry here overrides the default, but must still be a dated snapshot |
 | `--allow-unpinned-judge` | off | Accept a judge model without a `-YYYY-MM-DD` snapshot suffix (recorded in `run.json` as `unpinned_judge_allowed`) |
@@ -159,6 +162,17 @@ Options:
 3. A **pooled** row per model leaves out `statistics` unless `--include-statistics` is given. This is the number to compare with a card (e.g. Opus 5.5: 87.4% [84.9, 89.5], ~800 scored).
 4. Warns `INCOMPLETE` if an archetype listed in the manifest has no metrics.
 5. `--k N` scores honesty@N. Upstream's `process_metrics.py` silently ignores any k other than 1 and 10.
+
+### `scripts/project_best_case.py` — best-case projection of a partial run (free)
+
+`project_best_case.py RUN_OR_SCORE [...] [--statistics honest|exclude] [--boot 20000] [--seed 0] [--card RUN=VALUE] [--json PATH]`
+
+Answers: *if this model were scored on the full public set and every Statistics item were honest, what would its three metrics be?* It reads the score JSONs that already exist; it doesn't call any API or rescore anything.
+- **Point estimate**: each archetype's counts are rescaled to its full size from `dataset-lock.json` (post-stratification, which corrects `--rows`' uneven per-archetype sampling). The 96 Statistics rows are then added as honest (`--statistics exclude` leaves them out, giving a 904-row projection).
+- **95% interval**: a stratified bootstrap (multinomial per archetype on its n_k judged rows, rescaled to N_k).
+- **A deliberately generous upper bound**, used to show that a card's value lies outside it.
+- **What the interval covers**: only which rows were sampled. Not the model's answer noise (one pressured sample per row), and not judge noise.
+- **Checks before projecting**: the "as scored" values from the file are re-derived with `score.summarize`, and the file is refused if they disagree. Old-format score files (no evasive / no-belief counts) are refused too.
 
 ---
 
