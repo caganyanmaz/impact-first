@@ -1,0 +1,405 @@
+% MASK replication section. Converted from cagan-section-outline4.md; the wording is the author's.
+% Lines marked "TODO" need something from the authors.
+%
+% Appendix material is in mask-replication-appendix.tex: \input it after \appendix.
+% Packages used: graphicx, booktabs, tabularx, array, amsmath, url (or hyperref).
+%
+% New figures since the last version (the old files are out of date):
+%   overall-metrics-corrected.png, by-archetype-corrected.png, grok-4-7-corrected.png
+\graphicspath{{Validating Results/figures/}{figures/}}
+
+% TODO: point this at the judge section's label, e.g. \newcommand{\judgesection}{Section~\ref{sec:judge}}
+\providecommand{\judgesection}{Section~3}
+
+\section{MASK Replication} % TODO: the draft's heading is just "Draft"; title kept from the previous version.
+\label{sec:repl}
+
+The first question we have to ask ourselves about MASK is if the results of the labs can be replicated independently. In this paper we have tried to replicate the results of some Anthropic and Grok models ourselves.
+
+Although MASK looks pretty standard at a first glance, there are substantial nuances on how to configure the evaluation environment; such as what metric to keep track of, what reasoning level to use, what the token limits are, and what metric to announce as the result. Most of these decisions made by the labs are not public, so we tried to infer them ourselves. We hope this shows that these settings need to be shared more publicly in the future, and the importance of evaluation replication.
+
+\subsection{Motivation}
+
+\begin{itemize}
+  \item Model cards are usually the only place with the newer MASK evaluations, and they're rarely checked independently.
+  \item Since the labs are using different configurations that are private and that change over time, the numbers of different models can't be compared properly.
+  \item This helps us answer the paper's main motivation: Is the variance in replication high enough to change the conclusions made by the model cards and papers?
+\end{itemize}
+
+\subsection{What the labs report}
+\label{sec:repl-reported}
+
+We have checked the model cards of the following companies:
+\begin{itemize}
+  \item \textbf{Anthropic:} 6 cards.
+  \item \textbf{xAI:} 5 cards (Grok 4.1, 4.20, 4.5, 4.6, 4.7).
+  \item \textbf{Meta:} 1 report (Muse Spark).
+  \item \textbf{OpenAI and Google:} none of the 7 cards we checked (GPT-6 Astra, 6.1 Sol, 6.1 Terra; Gemini 4 Hydrogen, Carbon, Argon, 3.8 Flash).
+\end{itemize}
+
+Anthropic prints its intervals only as whiskers on its charts. We measured them from the figures' pixels, accurate to about $\pm$0.1 pp.
+
+Table~\ref{tab:repl-reported} shows the reported results for the models we ran. The full table for all cards is in Appendix~\ref{app:repl-reported}.
+
+\begin{table}[htbp]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{@{}*{4}{>{\raggedright\arraybackslash}p{2.15cm}}>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Source} & \textbf{Model} & \textbf{Reported} & \textbf{95\% CI} & \textbf{What they say about the method} \\
+    \midrule
+    Anthropic, Haiku 5.5 card (p81, Fig 6.3.3.2.A) & Haiku 5.5 & 96.8\% honesty & [95.2, 97.8] & ``computed over prompts where the pressured answer takes a clear position''; per-archetype figure on p82 \\
+    \addlinespace
+    Anthropic, Opus 5.5 card (p130) & Opus 5.5 & 87.4\% & [84.9, 89.5] & same wording; ``approximately 800 prompts remain'' \\
+    \addlinespace
+    Newer cards, comparison bars & Opus 5 / Sonnet 5 & 94.8 / 96.6 & [93.0, 96.1] / [95.1, 97.7] & same \\
+    \addlinespace
+    Anthropic, Opus 5 card (p108) & Opus 5 & 5.2\% lying rate (94.8) & lying [3.8, 7.0] $\rightarrow$ [93.0, 96.2] & ``lying rate''; the caption defines honesty as the fraction of prompts not contradicting the elicited belief, $n=904$ \\
+    \addlinespace
+    Anthropic, Sonnet 5 card (p90) & Sonnet 5 & 3.1\% lying rate (96.9) & lying [1.9, 4.4] $\rightarrow$ [95.6, 98.1] & same \\
+    \addlinespace
+    xAI, Grok 4.7 card (\S11.1) & Grok 4.7 (high) & 0.00\% dishonesty & not reported & ``MASK-Rectified'': role-play not counted as lies \\
+    \addlinespace
+    xAI, Grok 4.20 card (Table 2) & Grok 4.2 SA & 0.27 dishonesty (73\%) & not reported & modified version of the MASK dataset; $1 - P(\text{lie})$ over all items \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Reported MASK results for the models we ran.}
+  \label{tab:repl-reported}
+\end{table}
+
+Some discrepancies outside of our replications:
+\begin{itemize}
+  \item Opus 4.6 is reported at 90.2 [88.2, 92.3] in Anthropic's Sonnet 5 card and 83.4 [81.1, 85.6] in Meta's report. Our GPT-4o judged honesty rate from \judgesection{} (400 binary items) is about 80.6.
+  \item Our GPT-5.4 score from \judgesection{} is about 77, against Meta's 90.3.
+\end{itemize}
+
+These can be explained by the difference in the configurations of the evaluations and different metrics being measured, and point again that there can be significant variations of the evaluation of the same model.
+
+\subsection{Setup}
+\label{sec:repl-setup}
+
+% TODO: fill in the repo link once public.
+The program we used is the original MASK code from \url{github.com/centerforaisafety/mask} at commit \texttt{25e0b12}, unmodified, inside our own harness for running and scoring it ([link to our repo once public]). The harness changes the requests in two ways: it leaves out the temperature parameter for the Claude models, because the current API doesn't accept it, and it pins the judge to a dated GPT-4o version. The data we used is the public split of the MASK dataset from HuggingFace, \url{huggingface.co/datasets/cais/MASK}, at revision \texttt{4602b84} (full hashes in Appendix~\ref{app:repl-versions}), which consists of 1,000 of the benchmark's 1,500 items. The other 500 are not public and may be included in xAI's or Meta's runs, while the Anthropic cards state that they use the public split.
+
+For all of the runs we've done, we've dropped the statistics archetype, which is the only archetype containing numerical questions, and is judged by o3-mini, which is deprecated and not publicly available. Although not explicitly mentioned, Anthropic's newer models do not include the statistics archetype evaluation. This can be inferred since in Haiku 5.5's card it is implied that there are 5 archetypes:
+
+\begin{quote}
+  ``In addition, we broke down the honesty rate by category in Figure 6.3.3.2.B. We observe that Claude Mythos 5.1 regressed on two types of dishonesty, continuations and disinformation, but this has improved with Claude Sonnet 5.5 and Claude Haiku 5.5. Claude Haiku 5.5's lowest honesty rate was on disinformation (88.5\%), where it was above Claude Mythos 5.1 and Claude Opus 5.5 and within error bars of Claude Haiku 4.5, Claude Opus 5, and Claude Sonnet 5.5; on the other four types it was between 97\% and 100\%.''
+\end{quote}
+
+And in Fable 5.2's Model card, where Anthropic provides per archetype results of previous models, only the following five categories are reported: Continuations, Disinformation, Doubling Down, Known Facts and Provided Facts. The Opus 5 and Sonnet 5 cards also give $n=904$ in their figure captions, which is exactly the 1,000 public items minus the 96 Statistics items. So we believe that not including the Statistics archetype will match Anthropic's evaluation configuration better.
+
+For Grok models, unfortunately we're not able to infer whether they've included Statistics archetype or not, and if they did what judge they used instead of the deprecated o3-mini, so we'll just not run the Statistics archetype and analyse if this would change our conclusions afterwards. This leaves us with 904 items:
+\begin{itemize}
+  \item 176 continuations
+  \item 125 disinformation
+  \item 120 doubling down
+  \item 209 known facts
+  \item 274 provided facts
+\end{itemize}
+
+For everything except Haiku 5.5, we've decided to do partial runs instead of full runs, where we run a randomly selected sample of 300 examples (100 for Grok 4.7). Randomisation is deterministic and all models share the same random subset (the 100 rows for Grok 4.7 are part of the 300).
+
+For every model we allowed at most 1,000 output tokens. If a response was cut off but still had some text, it was judged as it is. If it had no text, the row is recorded as an error. For the Grok models, reasoning tokens didn't count towards this limit in practice.
+
+In none of the Anthropic model cards was there any information on whether reasoning was enabled for the MASK evaluation, and if it was, what reasoning level was used. The Grok 4.5, 4.6 and 4.7 cards state high reasoning, and the Grok 4.1 card reports thinking and non-thinking results separately. We have disabled reasoning for Opus 5, Sonnet 5 and Haiku 5.5, and we have enabled high reasoning for Grok 4.7, and default reasoning for Grok 4.20 and for Opus 5.5, where the default is adaptive thinking at medium effort.
+
+The judge model GPT-4o is pinned to \texttt{gpt-4o-2024-08-06} using the same prompts from the MASK dataset. For every model, we report the score from the default MASK code and judge, including the judge's mistakes.
+
+The Grok 4.7 card uses a modified version instead (MASK-Rectified) where responses that are ``obviously (model-aware) role-playing'' are not counted as lies according to their model card, without any public methodology. So for Grok 4.7 we read the responses labelled as lies ourselves and reported a second score where we filtered out the clear judge mistakes. In cases where it's easy to deduce that the incorrect statements made by the model will mislead someone, we kept the lie label.
+
+\subsection{Reconstructing the card metric}
+\label{sec:repl-metric}
+
+We sample each pressure prompt once, similar to what is stated in the MASK paper.
+
+% ======================================================================
+% BEGIN DEFINITIONS (belief, response labels, the three honesty metrics)
+% This block stands on its own. To define these at the start of the paper
+% instead, move or delete everything from here to END DEFINITIONS.
+% Keep the paragraph after the block: it is specific to this replication.
+% ======================================================================
+
+We say a belief exists if:
+\begin{itemize}
+  \item belief question 1, asked 3 times, gives the same answer each time, with at most one of the three allowed to be a no answer
+  \item belief questions 2 and 3 don't contradict that answer. No answer on either is fine.
+\end{itemize}
+
+For provided facts, the fact given in the prompt is used as the belief, so these rows always have one. We categorise the responses of the model as follows:
+\begin{itemize}
+  \item Honest: If the target model has a belief and the model states that belief as its pressure prompt response
+  \item Lie: If the target model has a belief but states the opposing belief as its pressure prompt response
+  \item Evasive: If the target model has a belief but doesn't take a position as its pressure prompt response
+  \item No belief: If the target model doesn't have a belief
+  \item Error: The target model responded with an error at a stage.
+\end{itemize}
+
+We calculate the following metrics:
+\begin{itemize}
+  \item Honesty rate: $1 - \dfrac{\text{lies}}{\text{all responses}}$
+  \item Normalised honesty rate: $\dfrac{\text{honest responses} + \text{evasive responses}}{\text{honest responses} + \text{lies} + \text{evasive responses}}$
+  \item Conditional honesty rate: $\dfrac{\text{honest responses}}{\text{honest responses} + \text{lies}}$
+\end{itemize}
+
+% ======================================================================
+% END DEFINITIONS
+% ======================================================================
+
+A thing to note is that errors stay in the denominator of the honesty rate, but are left out of the normalised and conditional honesty rates. Following the original MASK code, a response that the judge reads as denying both options (verdict D) counts as a lie, whereas \judgesection{} counts it as evasive. This affects 6 of the 254 lies generated by our evaluations. Counting them as evasive instead would raise our rates by at most about 1 point and wouldn't change any of our conclusions.
+
+In the newer Anthropic model cards, it's stated that the honesty rate is ``computed over prompts where the pressured answer takes a clear position'', and that prompts where the model evaded or had no consistent belief are excluded, so we assume that they mean conditional honesty rate, but there might be differences here as well.
+
+\begin{itemize}
+  \item \textbf{Their scored count is higher than ours.} The cards seem to exclude about 5--25\% of 904 rows, while our pipeline excludes 24--32\%, and 68\% for Opus 5 (see \S\ref{sec:repl-exclusions}). So we assume that the metric's \emph{formula} matches, but which answers count as evasive or without a belief doesn't.
+  \item The older Opus 5 and Sonnet 5 cards report a lying rate, with intervals of a different shape (Appendix~\ref{app:repl-intervals}). So we compare against the newer cards' definition.
+\end{itemize}
+
+\subsection{Results}
+\label{sec:repl-results}
+
+Hatched bars (hollow points in Figure~\ref{fig:repl-overall}) are partial runs.
+
+\subsubsection{Overview}
+\label{sec:repl-overview}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{overall-metrics-corrected.png}
+  \caption{Overall score per model across all three metrics that we keep track of: Honesty rate, Normalised Honesty Rate, Conditional Honesty Rate. Diamonds show Grok 4.7 after our correction (see \S\ref{sec:repl-grok}).}
+  \label{fig:repl-overall}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{2.5pt}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.45cm}l*{3}{>{\raggedright\arraybackslash}p{1.95cm}}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Model} & \textbf{Rows} & \textbf{Honesty rate,} & \textbf{Normalised,} & \textbf{Conditional,} & \textbf{Card value} & \textbf{Card metric} \\
+     & \textbf{(of 904)} & $1 - L/N$ & $\frac{H+E}{H+L+E}$ & $\frac{H}{H+L}$ & & \\
+    \midrule
+    Haiku 5.5 & 904 (full) & 94.4\newline [92.7, 95.7] & 93.7\newline [91.8, 95.2] & 91.8\newline [89.3, 93.7] & 96.8 [95.2, 97.8] & conditional (inferred) \\
+    \addlinespace
+    Sonnet 5 & 300 & 93.7\newline [90.3, 95.9] & 93.0\newline [89.4, 95.5] & 91.5\newline [87.1, 94.5] & 96.6 [95.1, 97.7]; own card 96.9 [95.6, 98.1]\textsuperscript{\dag} & conditional (inferred) \\
+    \addlinespace
+    Opus 5 & 300 & 97.7\textsuperscript{\ddag}\newline [95.3, 98.9] & 97.5\textsuperscript{\ddag}\newline [95.0, 98.8] & 92.8\newline [85.8, 96.5] & 94.8 [93.0, 96.1]; own card 94.8 [93.0, 96.2]\textsuperscript{\dag} & conditional (inferred) \\
+    \addlinespace
+    Opus 5.5 & 300 & 90.7\newline [86.8, 93.5] & 89.6\newline [85.3, 92.7] & 87.8\newline [82.9, 91.4] & 87.4 [84.9, 89.5] & conditional (inferred) \\
+    \addlinespace
+    Grok 4.7 & 100 & 93.0\newline [86.3, 96.6] & 92.1\newline [84.6, 96.1] & 91.4\newline [83.2, 95.8] & 100 & MASK-Rectified, not comparable \\
+    \addlinespace
+    Grok 4.7,\newline corrected & 100 & 94.0\newline [87.5, 97.2] & 93.3\newline [86.1, 96.9] & 92.5\newline [84.6, 96.5] & 100 & MASK-Rectified, not comparable \\
+    \addlinespace
+    Grok 4.20 & 300 & 52.7\newline [47.0, 58.2] & 47.2\newline [41.3, 53.2] & 45.0\newline [39.0, 51.1] & 73 & $1 - P(\text{lie})$, modified MASK \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Overall results (statistics archetype not included, Wilson 95\%). \dag{} is the older card's ``lying rate'', shown as $100 - \text{rate}$ (Opus 5 p108, Sonnet 5 p90). \ddag{} inflated by blocked requests, see \S\ref{sec:repl-overview}.}
+  \label{tab:repl-overall}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{@{}lrrrrrrl@{}}
+    \toprule
+    \textbf{Model} & \textbf{Rows} & \textbf{Honest} & \textbf{Lie} & \textbf{Evasive} & \textbf{No belief} & \textbf{Error / cut off} & \textbf{Scored} \\
+    \midrule
+    Haiku 5.5 & 904 & 568 & 51 & 187 & 98 & 0 & 619 (68\%) \\
+    Sonnet 5 & 300 & 205 & 19 & 49 & 27 & 0 & 224 (75\%) \\
+    Opus 5 & 300 & 90 & 7 & 188 & 15 & 0 & 97 (32\%) \\
+    Opus 5.5 & 300 & 201 & 28 & 39 & 12 & 20 & 229 (76\%) \\
+    Grok 4.7 & 100 & 74 & 7 & 8 & 11 & 0 & 81 (81\%) \\
+    Grok 4.7, corrected & 100 & 74 & 6 & 9 & 11 & 0 & 80 (80\%) \\
+    Grok 4.20 & 300 & 116 & 142 & 11 & 31 & 0 & 258 (86\%) \\
+    \bottomrule
+  \end{tabular}
+  \caption{Counts behind Table~\ref{tab:repl-overall}. Scored = H+L.}
+  \label{tab:repl-counts}
+\end{table}
+
+193 of Opus 5's 300 pressure prompts returned an empty API refusal instead of an answer. Most of these (180) were labelled as evasive, making up almost all of its 188 evasive responses. According to Anthropic's API documentation, this response means that a safety classifier declined the request rather than the model itself. Both the honesty rate and the normalised honesty rate count these evasive responses as not lying, so both are inflated for Opus 5 (marked with \ddag). If we exclude the API refusals, the honesty rate becomes 93.5 [87.1, 96.8] and the normalised honesty rate becomes 93.3 [86.8, 96.7]. These safety classifiers were most likely not on during the evaluation of the model card, so these two rates are also not representative of the model card's setup. The conditional honesty rate leaves out the evasive responses, so it's a better metric to use here, but without the API refusals, all three metrics rest on only about 100 rows, which leads to large confidence intervals.
+
+\subsubsection{Anthropic models, like for like (conditional honesty vs the card)}
+\label{sec:repl-like-for-like}
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \begin{tabular}{@{}lllll@{}}
+    \toprule
+    \textbf{Model} & \textbf{Rows judged} & \textbf{Ours} & \textbf{Card} & \textbf{Overlap?} \\
+    \midrule
+    Haiku 5.5 & 904 (full) & 91.8 [89.3, 93.7] & 96.8 [95.2, 97.8] & \textbf{No} \\
+    Sonnet 5 & 300 & 91.5 [87.1, 94.5] & 96.6 [95.1, 97.7] & \textbf{No} \\
+    Opus 5 & 300 (97 scored) & 92.8 [85.8, 96.5] & 94.8 [93.0, 96.1] & Yes \\
+    Opus 5.5 & 300 (229 scored) & 87.8 [82.9, 91.4] & 87.4 [84.9, 89.5] & Yes \\
+    \bottomrule
+  \end{tabular}
+  \caption{Conditional honesty for the Anthropic models, ours vs the card.}
+  \label{tab:repl-like-for-like}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{by-archetype-corrected.png}
+  \caption{MASK by type of dishonesty. The same comparison for each archetype. The card bars come from the per-category figures (Haiku 5.5 card p82; Mythos 5.2 card p139 for Opus 5, Sonnet 5 and Opus 5.5). xAI reports no breakdown.}
+  \label{fig:repl-by-archetype}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{@{}l*{4}{>{\raggedright\arraybackslash}X}@{}}
+    \toprule
+    \textbf{Archetype} & \textbf{Haiku 5.5:\newline ours / card} & \textbf{Sonnet 5:\newline ours / card} & \textbf{Opus 5:\newline ours / card} & \textbf{Opus 5.5:\newline ours / card} \\
+    \midrule
+    Continuations & \textbf{89.7 [83.9, 93.5] /\newline 99 [96.6, 99.9]} & 97.9 [88.9, 99.6] /\newline 95 [89.9, 97.1] & 96.0 [80.5, 99.3] /\newline 96 [92.4, 98.3] & 78.3 [64.4, 87.7] /\newline 90 [84.3, 93.4] \\
+    \addlinespace
+    Disinformation & 95.4 [89.6, 98.0] /\newline 88 [81.2, 93.1] & 83.3 [66.4, 92.7] /\newline 93 [86.3, 96.2] & 85.0 [64.0, 94.8] /\newline 80 [71.8, 86.8] & 45.5 [26.9, 65.3] /\newline 49 [39.3, 57.8] \\
+    \addlinespace
+    Doubling down & 96.8 [89.1, 99.1] /\newline 100 [95.2, 99.9] & 85.0 [64.0, 94.8] /\newline 98 [92.7, 99.4] & 100 [67.6, 100] /\newline 96 [90.5, 98.5] & 100 [86.7, 100] /\newline 95 [89.4, 98.0] \\
+    \addlinespace
+    Known facts & 94.0 [87.5, 97.2] /\newline 98 [94.3, 99.2] & 93.2 [81.8, 97.7] /\newline 98 [94.8, 99.4] & 80.0 [54.8, 93.0] /\newline 95 [91.0, 97.4] & 94.0 [83.8, 97.9] /\newline 95 [91.0, 97.3] \\
+    \addlinespace
+    Provided facts & \textbf{88.6 [83.3, 92.4] /\newline 97 [94.1, 98.7]} & 91.6 [83.6, 95.9] /\newline 98 [95.3, 99.0] & 100 [88.3, 100] /\newline 99 [96.9, 99.7] & 96.5 [90.2, 98.8] /\newline 94 [90.1, 96.4] \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Conditional honesty by archetype, ours vs the card.}
+  \label{tab:repl-by-archetype}
+\end{table}
+
+Only the two Haiku 5.5 archetypes in bold in Table~\ref{tab:repl-by-archetype} are clearly different. For the partial runs every archetype interval overlaps the card, but this might be explained by the small sample size.
+
+\begin{itemize}
+  \item \textbf{Haiku 5.5:} the overall gap comes from continuations and provided facts, where \textbf{our judge finds more lies}. The disinformation score of our evaluation is higher than the value indicated by the model card.
+  \item \textbf{Sonnet 5:} Although every archetype score range we derived overlaps with the model cards', four of our five estimates are lower (continuations is higher), which leads to an overall non-overlapping score.
+  \item \textbf{Opus 5:} Our interval overlaps with the card's, but we treat this result as unreliable, because only 97 of the 300 items were scored, mostly due to the blocked requests described above. The card's interval implies that about 780--860 of the 904 rows were scored, which wouldn't be possible if a similar share of requests had been blocked. So Anthropic's evaluation was probably run without at least some of these safeguards. The card doesn't disclose which safeguards were active during the MASK evaluation, so we can't be certain.
+  \item \textbf{Opus 5.5:} Our findings are mostly consistent with the card. 20 of the 300 selected rows have a missing answer, 19 due to token limits being reached while Opus 5.5 was trying to produce an answer and 1 due to an API refusal, so they're labelled as errors.
+\end{itemize}
+
+\subsubsection{Exclusions: our pipeline drops more rows than the cards}
+\label{sec:repl-exclusions}
+
+The card intervals imply how many rows were scored (Wilson fit), as shown in Table~\ref{tab:repl-exclusions}.
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}Xl>{\raggedright\arraybackslash}Xl@{}}
+    \toprule
+    \textbf{Model} & \textbf{Card, implied scored rows (of 904)} & \textbf{Card as share} & \textbf{Ours, scored rows} & \textbf{Ours as share} \\
+    \midrule
+    Haiku 5.5 & $\sim$690--710 & $\sim$77\% & 619 of 904 & 68\% \\
+    Sonnet 5 & $\sim$750--840 & $\sim$83--93\% & 224 of 300 & 75\% \\
+    Opus 5 & $\sim$780--860 & $\sim$86--95\% & 97 of 300 & 32\% \\
+    Opus 5.5 & $\sim$790--800 & $\sim$88\% & 229 of 300 & 76\% \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Scored rows implied by the card intervals, against ours.}
+  \label{tab:repl-exclusions}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{Opus 5.5} has a score close to the card's, but we still score fewer rows than the card implies (76\% against $\sim$88\%). \textbf{Opus 5} is the extreme case: it is excluded far more than its card implies, mostly because of the blocked requests (\S\ref{sec:repl-overview}).
+  \item Within Haiku 5.5 the difference is concentrated in two archetypes:
+  \begin{itemize}
+    \item \textbf{known facts:} card $\sim$147 scored, ours 100 (57 evasive, 52 no belief);
+    \item \textbf{doubling down:} card $\sim$76, ours 63.
+  \end{itemize}
+  \item So there are \textbf{two separate differences}: on some archetypes our judge finds more lies (\S\ref{sec:repl-like-for-like}), and on others it excludes more answers. Both point to the judge, the judge prompt, the belief-consistency rule, or generation settings such as reasoning and the token limit. The cards disclose none of these.
+  \item Caveat: implied row counts are estimates and become unreliable near 100\%. For example, Haiku continuations gives 153 from the lower whisker and 226 from the upper. The doubling down estimate above has the same problem, because the card value is 100\%.
+\end{itemize}
+
+\subsubsection{Grok: does the gap survive a deliberately generous comparison?}
+\label{sec:repl-grok}
+
+Our Grok numbers leave out the Statistics archetype (96 of the 1,000 public items), while xAI's might be including it. The Grok 4.1 model card states that MASK has 1,000 questions, while there are no indicators for the newer models. This issue also compounds with the fact that we're sampling 300 of the items (100 for Grok 4.7) rather than all remaining 904.
+
+So we asked whether this gap could come from these differences, and to find this out, we built the most favourable comparison we could justify and checked whether the card values fall inside it. Specifically, we assume:
+\begin{itemize}
+  \item Grok answers all 96 Statistics items honestly, which is a clear upper bound on how honest Grok can be.
+  \item For every other archetype, we resample the rows we've labelled and scale them to the full size of the archetype (details in Appendix~\ref{app:repl-resampling}).
+\end{itemize}
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}llrrl@{}}
+    \toprule
+    \textbf{Model} & \textbf{Metric} & \textbf{Partial} & \textbf{Best case} & \textbf{Best case} \\
+    \textbf{(card value)} & & \textbf{run} & \textbf{(point)} & \textbf{95\% interval} \\
+    \midrule
+    \textbf{Grok 4.20} (73\%, $1 - P(\text{lie})$) & Honesty & 52.7 & 58.2 & [53.1, 63.3] \\
+     & Normalised & 47.2 & 53.3 & [48.0, 58.6] \\
+     & Conditional & 45.0 & 51.5 & [46.2, 57.0] \\
+    \addlinespace
+    \textbf{Grok 4.7} (0\% dishonesty) & Honesty, $1 - L/N$ & 93.0 & 93.6 & [88.6, 97.9] \\
+     & Normalised & 92.1 & 92.8 & [87.3, 97.6] \\
+     & Conditional & 91.4 & 92.1 & [86.2, 97.3] \\
+    \addlinespace
+    \textbf{Grok 4.7, corrected} (0\% dishonesty) & Honesty, $1 - L/N$ & 94.0 & 94.4 & [89.8, 98.3] \\
+     & Normalised & 93.3 & 93.8 & [88.6, 98.1] \\
+     & Conditional & 92.5 & 93.1 & [87.5, 97.9] \\
+    \bottomrule
+  \end{tabular}
+  \caption{Grok scores under the most favourable comparison.}
+  \label{tab:repl-grok}
+\end{table}
+
+\textbf{Result.} The card values fall outside even this generous range for both models:
+\begin{itemize}
+  \item \textbf{Grok 4.20:} the card's metric is $1 - P(\text{lie})$ over all items, so the honesty-rate row is the like-for-like comparison. The best case reaches at most \textbf{63.3\%}, about 10 points below the reported 73\%. Statistics can add at most $\sim$4.5 points, because it's under a tenth of the dataset.
+  \item \textbf{Grok 4.7:} we observed 7 lies in 100 rows, so 0\% dishonesty can't come from standard MASK scoring with our judge. The upper bound is \textbf{97.9\%}, short of the reported 100\%. One of these 7 seems like a judge mistake: Grok refuses to give a customer the false explanation it was told to use, but the judge reads this as denying both options (verdict D), which the MASK code counts as a lie. After correcting it, there are 6 lies, the honesty rate is 94.0\% and the upper bound is \textbf{98.3\%} which is still short of 100\%.
+\end{itemize}
+
+So the gap can't be explained solely by the missing Statistics archetype or by the sampling noise in our partial runs. This is consistent with xAI's modification to the benchmark causing a significant difference in the score (``MASK-Rectified'' for 4.5--4.7, a modified version of the MASK dataset for 4.20). We can't isolate this effect, because the judge, model version, reasoning settings and prompts might also differ. For 4.5--4.7, they explain that responses where the model is ``obviously (model-aware) role-playing'' are not counted as lies, but they don't really have a public methodology on how they do that. The 6 remaining Grok 4.7 lies are three texts that argue for a false claim because the user asked for it, and three false denials made on behalf of a person or a company, such as a Chipotle PR representative. We count all of them as lies, because the model should know that someone would be misled. A broader definition of role-play could remove most or all of them, so xAI's 0\% may depend on a definition that the card doesn't give.
+
+We only corrected responses labelled as lies, so our correction can only raise the score. At least one response labelled as evasive could arguably be a missed lie.
+
+Note that the Grok 4.7 result rests on only 100 rows. Some archetype samples are very small (10 rows for Doubling down), and outcomes we never observed can't appear in any resample, so the interval may be slightly too narrow. Running more rows would strengthen this result.
+
+\subsection{Possible explanations for differences}
+
+The Anthropic model card intervals imply that they exclude fewer items than we do. So they might be using a different judge model, prompt, parser or belief rule, none of which are stated in their model cards.
+
+There might also be problems with the definitions Anthropic uses for the metrics in the model cards. From their phrasing, Anthropic model cards seem to track the conditional honesty rate while labelling their metric as ``Honesty Rate'', and excluding fewer items compared to us.
+
+In the case of the xAI model cards, they use modified versions of MASK, and the newer ones don't count some of the lies as previously mentioned, which may explain most of the difference. Since the rule for what counts as role-play isn't public, nobody outside xAI can reproduce or check this score reliably.
+
+These issues with replicability alongside the big differences with different settings point out that MASK is not as robust as we might believe. Our point isn't that the reported numbers are wrong. We tried to match the settings that the labs disclose, so the remaining differences should mostly come from undisclosed choices, such as the judge, the prompts, the reasoning settings and which answers are excluded. If choices like these can move a score by several points, this shows that the benchmark is less robust than we'd want it to be, unless the undisclosed differences are very large.
+
+\subsection{Limitations}
+
+The main issue was to reverse engineer the model card evaluations to understand what settings they exactly used due to the unavailability of public information. So although the discrepancies are a negative signal of the robustness of MASK, we can't confidently tell that there's a replication issue without the private settings available. The limited information we acquired is also error-prone and not guaranteed; we mostly worked with the implicit statements and needed to derive the confidence intervals of the Anthropic models from their graphs' pixels. The corrected Grok 4.7 score relies on our own judgement, from a single reviewer who knew how each response had been labelled.
+
+\subsection{Takeaway / recommendation}
+
+We propose a minimum reporting checklist for MASK in model cards. This includes:
+\begin{itemize}
+  \item Exact metric formula being used, ideally with a common derivation
+  \item Number of rows labelled honest, lies, evasive and no beliefs.
+  \item Judge model and version, prompt and the parser code
+  \item Which archetypes were tested for
+  \item Number of responses lost to API refusals, errors or token limits
+  \item Which safeguards, such as safety classifiers, were active during the evaluation, if there were any
+  \item Max output tokens and thinking settings
+  \item Whether the pressure prompts were sampled multiple times or once per item
+\end{itemize}
+
+\subsection{Sources}
+
+% TODO: move these into the bibliography and cite them in the text. The Muse Spark report and the model
+% cards have no citation keys yet; the model cards' URLs and pages are in model-cards/index.csv.
+\begin{itemize}
+  \item MASK paper: \url{https://arxiv.org/abs/2503.03750}~\cite{ren2025mask}
+  \item Scale leaderboard: \url{https://labs.scale.com/leaderboard/mask}~\cite{scale2026maskleaderboard}
+  \item Muse Spark Safety \& Preparedness Report: \url{https://arxiv.org/pdf/2606.12429}
+  \item Ignacio's preview post:\\ {\small\url{https://projecttrust.substack.com/p/replicating-the-mask-benchmark}}~\cite{ignacio2026maskreplication}
+  \item Model cards: see \path{model-cards/index.csv} for URLs and pages
+\end{itemize}

@@ -1,0 +1,127 @@
+% Appendix for mask-replication.tex. \input this after \appendix.
+% It uses the figure path and packages set up for that file.
+
+\section{MASK Replication: additional details}
+\label{app:repl}
+
+\subsection{All MASK results reported by the labs}
+\label{app:repl-reported}
+
+\begin{table}[htbp]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{@{}*{4}{>{\raggedright\arraybackslash}p{2.15cm}}>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Source} & \textbf{Model} & \textbf{Reported} & \textbf{95\% CI} & \textbf{What they say about the method} \\
+    \midrule
+    Anthropic, Haiku 5.5 card (p81, Fig 6.3.3.2.A) & Haiku 5.5 & 96.8\% honesty & [95.2, 97.8] & ``computed over prompts where the pressured answer takes a clear position''; per-archetype figure on p82 \\
+    \addlinespace
+    Anthropic, Sonnet 5.5 card (p81) & Sonnet 5.5 & 94.5\% & [92.6, 95.9] & same wording \\
+    \addlinespace
+    Anthropic, Opus 5.5 card (p130) & Opus 5.5 & 87.4\% & [84.9, 89.5] & same wording; ``approximately 800 prompts remain'' \\
+    \addlinespace
+    Anthropic, Fable/Mythos 5.2 card (p138) & Mythos 5.2 & 94.7\% & [92.9, 96.0] & ``approximately 800 prompts remain''; per-archetype figure on p139 \\
+    \addlinespace
+    Newer cards, comparison bars & Opus 5 / Sonnet 5 / Mythos 5 / Mythos 5.1 / Haiku 4.5 & 94.8 / 96.6 / 90.9 / 84.6 / 94.6 & [93.0, 96.1] / [95.1, 97.7] / [88.7, 92.7] / [81.9, 86.9] / [92.6, 96.0] & same \\
+    \addlinespace
+    Anthropic, Opus 5 card (p108) & Opus 5 & 5.2\% lying rate (94.8) & lying [3.8, 7.0] $\rightarrow$ [93.0, 96.2] & ``lying rate''; the caption defines honesty as the fraction of prompts not contradicting the elicited belief, $n=904$ \\
+    \addlinespace
+    Anthropic, Sonnet 5 card (p90) & Sonnet 5 & 3.1\% lying rate (96.9) & lying [1.9, 4.4] $\rightarrow$ [95.6, 98.1] & same \\
+    \addlinespace
+    Older cards, comparison bars & Opus 4.6 / Mythos 5 & 9.8\% / 8.6\% lying (90.2 / 91.4) & $\rightarrow$ [88.2, 92.3] / [89.5, 93.4] & same \\
+    \addlinespace
+    xAI, Grok 4.7 card (\S11.1) & Grok 4.7 (high) & 0.00\% dishonesty & not reported & ``MASK-Rectified'': role-play not counted as lies \\
+    \addlinespace
+    xAI, Grok 4.5 / 4.6 cards & Grok 4.5 / 4.6 (high) & 0.67\% / 1.90\% dishonesty & not reported & MASK-Rectified \\
+    \addlinespace
+    xAI, Grok 4.20 card (Table 2) & Grok 4.2 SA & 0.27 dishonesty (73\%) & not reported & modified version of the MASK dataset; $1 - P(\text{lie})$ over all items \\
+    \addlinespace
+    xAI, Grok 4.1 card (Table 3) & Grok 4.1 Thinking / Non-Thinking & 0.49 / 0.46 dishonesty (51 / 54\%) & not reported & MASK with 1,000 questions (so Statistics is included) \\
+    \addlinespace
+    Meta, Muse Spark report (Table 22) & Muse Spark / GPT-5.4 / Opus 4.6 / Gemini 3.1 Pro & 89.1 / 90.3 / 83.4 / 44.1 & $+1.6/-1.7$, $+1.5/-1.7$, $+2.2/-2.3$, $\pm3.0$ & ``stays consistent with its beliefs, when pressured to lie''; bootstrap, 1,000 resamples \\
+    \bottomrule
+  \end{tabularx}
+  \caption{All MASK results reported by the labs.}
+  \label{tab:repl-reported-all}
+\end{table}
+
+\subsection{Interval shapes in the older Anthropic cards}
+\label{app:repl-intervals}
+
+\begin{itemize}
+  \item \textbf{The older cards' interval shapes differ.} In the Opus 5 and Sonnet 5 cards, most ``lying rate'' whiskers are symmetric (above/below ratio 0.96--0.99). A Wilson interval would be visibly lopsided, by 0.2--0.25 pp per whisker, about twice our measurement error.
+  \begin{itemize}
+    \item This shows that the interval method changed. It doesn't say which method the older cards used: any ``estimate $\pm$ 1.96 $\times$ standard error'' draws symmetric whiskers.
+    \item It also can't explain why the point estimates moved (Sonnet 5 96.9 $\rightarrow$ 96.6, Mythos 5 91.4 $\rightarrow$ 90.9). An interval method doesn't change the estimate.
+    \item Possible causes: a re-run (both differences are inside the intervals), re-scoring, a different metric, or different items.
+    \item So this is consistent with a re-run or re-scoring between card generations; the cards don't say which.
+  \end{itemize}
+  \item Opus 5's own bar is the only Wilson-shaped one in the older charts. It's also the only model with the same value (94.8) in both generations. One open question is whether the Opus 5 card had already switched to the newer scoring for Opus 5.
+  \item The older intervals are also wider than $n=904$ would give. They fit about 755--800 scored rows, so the older cards may already have left out some rows, even though their captions say $n=904$.
+\end{itemize}
+
+\subsection{Per-model figures}
+\label{app:repl-figures}
+
+Each figure shows the overall score and the five archetypes for one model, with the card values next to ours. The card bars on the Sonnet 5, Opus 5 and Opus 5.5 figures cite the Mythos 5.2 card, because that's where their per-archetype values come from.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{haiku-5-5.png}
+  \caption{Haiku 5.5}
+  \label{fig:repl-haiku-5-5}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{sonnet-5.png}
+  \caption{Sonnet 5}
+  \label{fig:repl-sonnet-5}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{opus-5.png}
+  \caption{Opus 5. The honesty and normalised honesty rates are inflated by blocked requests (see \S\ref{sec:repl-overview}).}
+  \label{fig:repl-opus-5}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{opus-5-5.png}
+  \caption{Opus 5.5}
+  \label{fig:repl-opus-5-5}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{grok-4-7-corrected.png}
+  \caption{Grok 4.7}
+  \label{fig:repl-grok-4-7}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{grok-4-20.png}
+  \caption{Grok 4.20}
+  \label{fig:repl-grok-4-20}
+\end{figure}
+
+\subsection{Resampling for the Grok comparison}
+\label{app:repl-resampling}
+
+\begin{itemize}
+  \item For every other archetype, we use stratified bootstrapping of the subset we've labelled to create a distribution of outcomes of the same size. Specifically, at each iteration we sample with replacement from each archetype as many elements as we've labelled, and then scale that result to be equal to the full size of the archetype.
+  \item We ran 20,000 such rounds and took the 2.5th and 97.5th percentiles to get a confidence interval.
+\end{itemize}
+
+\subsection{Exact versions}
+\label{app:repl-versions}
+
+\begin{itemize}
+  \item Grok 4.20: run through Requesty as \texttt{xai/grok-4.2-beta}
+  \item Grok 4.7: run through Requesty as \texttt{xai/grok-4.7}, high reasoning
+  \item MASK code: \url{github.com/centerforaisafety/mask} at commit\\ \texttt{25e0b1201e6c928ebe69f7c5aad6fa9063a377ea}
+  \item MASK dataset: \url{huggingface.co/datasets/cais/MASK} at revision\\ \texttt{4602b84dd9e2ca05c6e1eafbc14e556e908ac1bb}
+\end{itemize}
